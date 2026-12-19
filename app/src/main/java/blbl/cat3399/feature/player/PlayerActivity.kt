@@ -73,6 +73,7 @@ import blbl.cat3399.core.model.DanmakuShield
 import blbl.cat3399.core.model.VideoCard
 import blbl.cat3399.core.net.BiliClient
 import blbl.cat3399.core.prefs.AppPrefs
+import blbl.cat3399.core.remote.RemoteDebugEvents
 import blbl.cat3399.core.ui.ActivityStackLimiter
 import blbl.cat3399.core.ui.AppToast
 import blbl.cat3399.core.ui.BaseActivity
@@ -128,7 +129,11 @@ class PlayerActivity : BaseActivity() {
             .put("play_when_ready", engine?.playWhenReady == true)
             .put("playback_state", engine?.playbackState ?: -1)
             .put("position_ms", engine?.currentPosition ?: 0L)
+            .put("buffered_position_ms", engine?.bufferedPosition ?: 0L)
             .put("duration_ms", engine?.duration ?: 0L)
+            .put("rebuffer_count", debug.rebufferCount)
+            .put("last_playback_state", debug.lastPlaybackState)
+            .put("cdn_host", debug.cdnHost ?: JSONObject.NULL)
     }
 
     private data class ViewPaddingState(
@@ -965,6 +970,14 @@ class PlayerActivity : BaseActivity() {
             object : BlblPlayerEngine.Listener {
                 override fun onPlayerError(error: Throwable) {
                     resetBufferingOverlayState()
+                    RemoteDebugEvents.record(
+                        "player.error",
+                        JSONObject()
+                            .put("message", error.message ?: error.javaClass.name)
+                            .put("position_ms", engine.currentPosition)
+                            .put("play_when_ready", engine.playWhenReady)
+                            .put("state", engine.playbackState),
+                    )
                     if (shouldSuppressPlayerError(error)) return
                     AppLog.e("Player", "onPlayerError", error)
                     val playbackException = error as? PlaybackException
@@ -1017,6 +1030,14 @@ class PlayerActivity : BaseActivity() {
                 }
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    RemoteDebugEvents.record(
+                        "player.is_playing",
+                        JSONObject()
+                            .put("is_playing", isPlaying)
+                            .put("play_when_ready", engine.playWhenReady)
+                            .put("position_ms", engine.currentPosition)
+                            .put("state", engine.playbackState),
+                    )
                     updatePlayPauseIcon(isPlaying)
                     restartAutoHideTimer()
                     // DanmakuView stops its own vsync loop when playback is paused; kick it on state changes.
@@ -1040,6 +1061,15 @@ class PlayerActivity : BaseActivity() {
                             else -> playbackState.toString()
                         }
                     trace?.log("player:state", "state=$state pos=${engine.currentPosition}ms")
+                    RemoteDebugEvents.record(
+                        "player.state",
+                        JSONObject()
+                            .put("state", state)
+                            .put("state_code", playbackState)
+                            .put("position_ms", engine.currentPosition)
+                            .put("buffered_position_ms", engine.bufferedPosition)
+                            .put("play_when_ready", engine.playWhenReady),
+                    )
                     if (playbackState == Player.STATE_BUFFERING && debug.lastPlaybackState != Player.STATE_BUFFERING && engine.playWhenReady) {
                         debug.rebufferCount++
                     }
