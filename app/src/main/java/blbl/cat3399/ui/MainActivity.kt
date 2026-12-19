@@ -1071,7 +1071,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost, RemoteCommandHost {
         if (ijkKernelPromptPopup?.isShowing == true) return
 
         val status = IjkPlayerPlugin.status(this)
-        // kitkat so not managed by backend yet
+        // Older-device native state is not managed by the backend yet
         if (Build.VERSION.SDK_INT < 21 && status == IjkPlayerPlugin.InstallStatus.NeedsUpdate) {
             showAutoUpdatePromptIfReady()
             return

@@ -1,4 +1,4 @@
-name: Android API19 Release
+name: Android ARM64 Release
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 jobs:
-  build-api19-release:
+  build-arm64-release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,14 +38,14 @@ jobs:
           "$sdkmanager" "build-tools;35.0.0"
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
-      - name: Normalize API19 version
+      - name: Normalize ARM64 version
         env:
           INPUT_VERSION_NAME: ${{ inputs.version_name }}
         run: |
           set -euo pipefail
           clean_version="${INPUT_VERSION_NAME#v}"
-          clean_version="${clean_version%-api19}"
-          version_name="${clean_version}-api19"
+          clean_version="${clean_version%-arm64}"
+          version_name="${clean_version}-arm64"
           if [[ ! "$clean_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             echo "Invalid semantic version: $clean_version" >&2
             exit 1
@@ -60,36 +60,36 @@ jobs:
           test_version_code=$((version_code + test_build_number))
           test_version_name="${version_name}-test.${test_build_number}-${GITHUB_SHA:0:7}"
           echo "CLEAN_VERSION=${clean_version}" >> "$GITHUB_ENV"
-          echo "API19_VERSION_NAME=${version_name}" >> "$GITHUB_ENV"
-          echo "API19_TEST_VERSION_NAME=${test_version_name}" >> "$GITHUB_ENV"
-          echo "API19_VERSION_CODE=${version_code}" >> "$GITHUB_ENV"
-          echo "API19_TEST_VERSION_CODE=${test_version_code}" >> "$GITHUB_ENV"
-          echo "API19_TEST_BUILD_NUMBER=${test_build_number}" >> "$GITHUB_ENV"
-      - name: Mark API19 app label
+          echo "ARM64_VERSION_NAME=${version_name}" >> "$GITHUB_ENV"
+          echo "ARM64_TEST_VERSION_NAME=${test_version_name}" >> "$GITHUB_ENV"
+          echo "ARM64_VERSION_CODE=${version_code}" >> "$GITHUB_ENV"
+          echo "ARM64_TEST_VERSION_CODE=${test_version_code}" >> "$GITHUB_ENV"
+          echo "ARM64_TEST_BUILD_NUMBER=${test_build_number}" >> "$GITHUB_ENV"
+      - name: Mark ARM64 app label
         run: |
           set -euo pipefail
-          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">NexaView API19</string>|' app/src/main/res/values/strings.xml
+          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">NexaView ARM64</string>|' app/src/main/res/values/strings.xml
       - name: Decode keystore
         run: |
           mkdir -p keystore
           echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > keystore/release.keystore
-      - name: Build API19 release APK
+      - name: Build ARM64 release APK
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleKitkatRelease -PversionName="$API19_VERSION_NAME" -PversionCode="$API19_VERSION_CODE" -PupdateChannel=formal
+        run: ./gradlew :app:assembleArm64Release -PversionName="$ARM64_VERSION_NAME" -PversionCode="$ARM64_VERSION_CODE" -PupdateChannel=formal
       - name: Verify release signing
         run: |
           set -euo pipefail
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           apksigner="$(find "$sdk_root/build-tools" -type f -name apksigner -perm -u+x | sort -V | tail -n 1)"
           test -x "$apksigner"
-          "$apksigner" verify --verbose app/build/outputs/apk/kitkat/release/app-kitkat-release.apk
-      - name: Inspect formal API19 APK
+          "$apksigner" verify --verbose app/build/outputs/apk/arm64/release/app-arm64-release.apk
+      - name: Inspect formal ARM64 APK
         run: |
           set -euo pipefail
-          apk="app/build/outputs/apk/kitkat/release/app-kitkat-release.apk"
+          apk="app/build/outputs/apk/arm64/release/app-arm64-release.apk"
           test -s "$apk"
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           aapt="$(find "$sdk_root/build-tools" -type f -name aapt2 -perm -u+x | sort -V | tail -n 1)"
@@ -97,67 +97,67 @@ jobs:
           test -x "$aapt"
           test -x "$apksigner"
 
-          badging="$RUNNER_TEMP/api19-formal-badging.txt"
+          badging="$RUNNER_TEMP/arm64-formal-badging.txt"
           "$aapt" dump badging "$apk" > "$badging"
           cat "$badging"
-          grep -F "package: name='blbl.cat3399.kitkat'" "$badging"
-          grep -F "minSdkVersion:'19'" "$badging"
+          grep -F "package: name='com.mtga.legacy.nexaview'" "$badging"
+          grep -F "minSdkVersion:'24'" "$badging"
 
-          unzip -l "$apk" | grep -F "lib/armeabi-v7a/libijkplayer.so"
+          unzip -l "$apk" | grep -F "lib/arm64-v8a/libijkplayer.so"
           unzip -l "$apk" | grep -F "assets/remote/index.html"
-          if unzip -l "$apk" | grep -E "lib/(arm64-v8a|x86|x86_64)/"; then
-            echo "Unexpected non-ARM32 native library found in formal API19 APK." >&2
+          if unzip -l "$apk" | grep -E "lib/(armeabi-v7a|x86|x86_64)/"; then
+            echo "Unexpected non-ARM64 native library found in formal ARM64 APK." >&2
             exit 1
           fi
 
           "$apksigner" verify --verbose --print-certs "$apk"
           apk_sha256="$(sha256sum "$apk" | awk '{print $1}')"
           {
-            echo "## Formal API19 APK"
+            echo "## Formal ARM64 APK"
             echo
             printf '%s\n' "- Path: $apk"
             printf '%s\n' "- SHA-256: $apk_sha256"
             printf '%s\n' "- Signature: verified"
-            printf '%s\n' "- ABI: armeabi-v7a"
-            printf '%s\n' "- minSdk: 19"
+            printf '%s\n' "- ABI: arm64-v8a"
+            printf '%s\n' "- minSdk: 24"
             printf '%s\n' "- Remote asset: assets/remote/index.html"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve formal APK
         run: |
           set -euo pipefail
-          cp app/build/outputs/apk/kitkat/release/app-kitkat-release.apk "$RUNNER_TEMP/blbl-api19-formal.apk"
-          cp app/build/outputs/mapping/kitkatRelease/mapping.txt "$RUNNER_TEMP/blbl-api19-formal-mapping.txt"
-      - name: Build API19 test rolling APK
+          cp app/build/outputs/apk/arm64/release/app-arm64-release.apk "$RUNNER_TEMP/NexaView-arm64-formal.apk"
+          cp app/build/outputs/mapping/arm64Release/mapping.txt "$RUNNER_TEMP/NexaView-arm64-formal-mapping.txt"
+      - name: Build ARM64 test rolling APK
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleKitkatRelease \
-            -PversionName="$API19_TEST_VERSION_NAME" \
-            -PversionCode="$API19_TEST_VERSION_CODE" \
+          ./gradlew :app:assembleArm64Release \
+            -PversionName="$ARM64_TEST_VERSION_NAME" \
+            -PversionCode="$ARM64_TEST_VERSION_CODE" \
             -PupdateChannel=test
-          cp app/build/outputs/apk/kitkat/release/app-kitkat-release.apk "$RUNNER_TEMP/blbl-api19-test.apk"
+          cp app/build/outputs/apk/arm64/release/app-arm64-release.apk "$RUNNER_TEMP/NexaView-arm64-test.apk"
       - name: Archive release mapping
         env:
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
           set -euo pipefail
           CLEAN_VERSION="${VERSION_NAME#v}"
-          CLEAN_VERSION="${CLEAN_VERSION%-api19}"
-          MAPPING_SOURCE="$RUNNER_TEMP/blbl-api19-formal-mapping.txt"
+          CLEAN_VERSION="${CLEAN_VERSION%-arm64}"
+          MAPPING_SOURCE="$RUNNER_TEMP/NexaView-arm64-formal-mapping.txt"
           test -s "${MAPPING_SOURCE}"
-          DOWNLOAD_MAPPING="app/build/outputs/mapping/kitkatRelease/blbl-${CLEAN_VERSION}-api19-mapping.txt"
+          DOWNLOAD_MAPPING="app/build/outputs/mapping/arm64Release/NexaView-${CLEAN_VERSION}-arm64-mapping.txt"
           cp "${MAPPING_SOURCE}" "${DOWNLOAD_MAPPING}"
           echo "DOWNLOAD_MAPPING=${DOWNLOAD_MAPPING}" >> "${GITHUB_ENV}"
       - name: Upload release mapping artifact
         uses: actions/upload-artifact@v4
         with:
-          name: blbl-${{ inputs.version_name }}-api19-mapping
+          name: NexaView-${{ inputs.version_name }}-arm64-mapping
           path: ${{ env.DOWNLOAD_MAPPING }}
           if-no-files-found: error
-      - name: Upload API19 release APK to R2 (optional)
+      - name: Upload ARM64 release APK to R2 (optional)
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -192,29 +192,29 @@ jobs:
             exit 1
           fi
 
-          APK_PATH="$RUNNER_TEMP/blbl-api19-formal.apk"
-          printf '%s' "${CLEAN_VERSION}" > version-api19
-          aws s3 cp "version-api19" "s3://${R2_BUCKET}/${KEY_PREFIX}version-api19" --endpoint-url "${ENDPOINT}" --content-type "text/plain" --cache-control "no-cache"
+          APK_PATH="$RUNNER_TEMP/NexaView-arm64-formal.apk"
+          printf '%s' "${CLEAN_VERSION}" > version-arm64
+          aws s3 cp "version-arm64" "s3://${R2_BUCKET}/${KEY_PREFIX}version-arm64" --endpoint-url "${ENDPOINT}" --content-type "text/plain" --cache-control "no-cache"
           aws s3 cp "CHANGELOG.md" "s3://${R2_BUCKET}/${KEY_PREFIX}CHANGELOG.md" --endpoint-url "${ENDPOINT}" --content-type "text/markdown; charset=utf-8" --cache-control "no-cache"
-          aws s3 cp "${APK_PATH}" "s3://${R2_BUCKET}/${KEY_PREFIX}blbl-${CLEAN_VERSION}-api19-release.apk" --endpoint-url "${ENDPOINT}" --content-type "application/vnd.android.package-archive"
-          aws s3 cp "${APK_PATH}" "s3://${R2_BUCKET}/${KEY_PREFIX}blbl-latest-api19-release.apk" --endpoint-url "${ENDPOINT}" --content-type "application/vnd.android.package-archive" --cache-control "no-cache"
-      - name: Upload API19 release APK
+          aws s3 cp "${APK_PATH}" "s3://${R2_BUCKET}/${KEY_PREFIX}NexaView-${CLEAN_VERSION}-arm64-release.apk" --endpoint-url "${ENDPOINT}" --content-type "application/vnd.android.package-archive"
+          aws s3 cp "${APK_PATH}" "s3://${R2_BUCKET}/${KEY_PREFIX}NexaView-latest-arm64-release.apk" --endpoint-url "${ENDPOINT}" --content-type "application/vnd.android.package-archive" --cache-control "no-cache"
+      - name: Upload ARM64 release APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-api19-release-apk
-          path: ${{ runner.temp }}/blbl-api19-formal.apk
-      - name: Publish API19 release APK to GitHub Release
+          name: app-arm64-release-apk
+          path: ${{ runner.temp }}/NexaView-arm64-formal.apk
+      - name: Publish ARM64 release APK to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           CHANGELOG: ${{ inputs.changelog }}
         run: |
           set -euo pipefail
           BUILD_SHA="$(git rev-parse HEAD)"
-          APK_PATH="$RUNNER_TEMP/blbl-api19-formal.apk"
-          TEST_APK_PATH="$RUNNER_TEMP/blbl-api19-test.apk"
-          VERSIONED_APK="app/build/outputs/apk/kitkat/release/blbl-android-${CLEAN_VERSION}-api19-release.apk"
-          LATEST_APK="app/build/outputs/apk/kitkat/release/blbl-latest-api19-release.apk"
-          RELEASE_TAG="v${CLEAN_VERSION}-api19"
+          APK_PATH="$RUNNER_TEMP/NexaView-arm64-formal.apk"
+          TEST_APK_PATH="$RUNNER_TEMP/NexaView-arm64-test.apk"
+          VERSIONED_APK="app/build/outputs/apk/arm64/release/NexaView-${CLEAN_VERSION}-arm64-release.apk"
+          LATEST_APK="app/build/outputs/apk/arm64/release/NexaView-latest-arm64-release.apk"
+          RELEASE_TAG="v${CLEAN_VERSION}-arm64"
           cp "$APK_PATH" "$VERSIONED_APK"
           cp "$APK_PATH" "$LATEST_APK"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
@@ -236,33 +236,36 @@ jobs:
             "$DOWNLOAD_MAPPING" \
             --clobber
 
-          # Keep the fixed URL used by the API19 test updater synchronized with the
+          # Keep the fixed URL used by the ARM64 test updater synchronized with the
           # latest signed manual release. This rolling tag remains a prerelease test build.
-          ROLLING_TAG="api19-latest"
-          ROLLING_APK="app/build/outputs/apk/kitkat/release/blbl-api19-kitkat-latest.apk"
-          ROLLING_MANIFEST="app/build/outputs/apk/kitkat/release/blbl-api19-kitkat-latest.json"
+          ROLLING_TAG="arm64-latest"
+          ROLLING_APK="app/build/outputs/apk/arm64/release/NexaView-arm64-latest.apk"
+          ROLLING_MANIFEST="app/build/outputs/apk/arm64/release/NexaView-arm64-latest.json"
           cp "$TEST_APK_PATH" "$ROLLING_APK"
           jq -n \
             --arg channel "test" \
-            --arg version_name "${API19_TEST_VERSION_NAME}" \
-            --argjson version_code "${API19_TEST_VERSION_CODE}" \
-            --argjson build_number "${API19_TEST_BUILD_NUMBER}" \
+            --arg version_name "${ARM64_TEST_VERSION_NAME}" \
+            --argjson version_code "${ARM64_TEST_VERSION_CODE}" \
+            --argjson build_number "${ARM64_TEST_BUILD_NUMBER}" \
             --arg commit "${BUILD_SHA}" \
-            --arg apk_url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${ROLLING_TAG}/blbl-api19-kitkat-latest.apk?v=${API19_TEST_VERSION_CODE}" \
-            --arg changelog "测试滚动构建，来自正式签名包 ${API19_VERSION_NAME}" \
-            '{channel: $channel, version_name: $version_name, version_code: $version_code, build_number: $build_number, commit: $commit, apk_url: $apk_url, changelog: $changelog}' \
+            --arg apk_url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${ROLLING_TAG}/NexaView-arm64-latest.apk?v=${ARM64_TEST_VERSION_CODE}" \
+            --arg changelog "测试滚动构建，来自正式签名包 ${ARM64_VERSION_NAME}" \
+            --arg architecture "arm64" \
+            --arg abi "arm64-v8a" \
+            --argjson min_sdk 24 \
+            '{channel: $channel, version_name: $version_name, version_code: $version_code, build_number: $build_number, commit: $commit, architecture: $architecture, abi: $abi, min_sdk: $min_sdk, apk_url: $apk_url, changelog: $changelog}' \
             > "$ROLLING_MANIFEST"
           if gh release view "$ROLLING_TAG" >/dev/null 2>&1; then
             gh release edit "$ROLLING_TAG" \
-              --title "NexaView API19 测试构建" \
-              --notes "由 API19 Release 工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
+              --title "NexaView ARM64 测试构建" \
+              --notes "由 ARM64 Release 工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
               --target "$BUILD_SHA" \
               --prerelease \
               --latest=false
           else
             gh release create "$ROLLING_TAG" \
-              --title "NexaView API19 测试构建" \
-              --notes "由 API19 Release 工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
+              --title "NexaView ARM64 测试构建" \
+              --notes "由 ARM64 Release 工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
               --prerelease \
               --latest=false \
               --target "$BUILD_SHA"

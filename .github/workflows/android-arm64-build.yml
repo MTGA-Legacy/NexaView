@@ -1,9 +1,10 @@
-name: Android API19 Build
+name: Android ARM64 Build
 
 on:
   push:
     branches:
       - mtga-api19-main
+      - yangshipin-tv-api19
   workflow_dispatch:
     inputs:
       version_name:
@@ -15,11 +16,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: api19-public-build-${{ github.ref }}
+  group: arm64-public-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-api19:
+  build-arm64:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -51,14 +52,14 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${RELEASE_KEYSTORE_BASE64:-}" ]]; then
-            echo "RELEASE_KEYSTORE_BASE64 is required for an installable API19 APK." >&2
+            echo "RELEASE_KEYSTORE_BASE64 is required for an installable ARM64 APK." >&2
             exit 1
           fi
           mkdir -p keystore
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > keystore/release.keystore
           test -s keystore/release.keystore
 
-      - name: Build KitKat release APK
+      - name: Build ARM64 release APK
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
@@ -76,10 +77,10 @@ jobs:
             fi
           fi
           version_name="${version_name#v}"
-          if [[ "$version_name" != *-api19 ]]; then
-            version_name="${version_name}-api19"
+          if [[ "$version_name" != *-arm64 ]]; then
+            version_name="${version_name}-arm64"
           fi
-          clean_version="${version_name%-api19}"
+          clean_version="${version_name%-arm64}"
           if [[ ! "$clean_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             echo "Invalid semantic version: $clean_version" >&2
             exit 1
@@ -93,10 +94,10 @@ jobs:
           version_code=$((base_version_code * 1000 + test_build_number))
           commit_short="${GITHUB_SHA:0:7}"
           test_version_name="${version_name}-test.${test_build_number}-${commit_short}"
-          echo "API19_VERSION_NAME=${test_version_name}" >> "$GITHUB_ENV"
-          echo "API19_VERSION_CODE=${version_code}" >> "$GITHUB_ENV"
-          echo "API19_TEST_BUILD_NUMBER=${test_build_number}" >> "$GITHUB_ENV"
-          ./gradlew :app:assembleKitkatRelease \
+          echo "ARM64_VERSION_NAME=${test_version_name}" >> "$GITHUB_ENV"
+          echo "ARM64_VERSION_CODE=${version_code}" >> "$GITHUB_ENV"
+          echo "ARM64_TEST_BUILD_NUMBER=${test_build_number}" >> "$GITHUB_ENV"
+          ./gradlew :app:assembleArm64Release \
             -PversionName="$test_version_name" \
             -PversionCode="$version_code" \
             -PupdateChannel=test
@@ -120,15 +121,15 @@ jobs:
           echo "apksigner: ${apksigner:-missing}"
           test -x "$aapt"
           test -x "$apksigner"
-          badging="$RUNNER_TEMP/api19-badging.txt"
+          badging="$RUNNER_TEMP/arm64-badging.txt"
           "$aapt" dump badging "$apk" > "$badging" || true
           cat "$badging"
-          grep -F "minSdkVersion:'19'" "$badging"
+          grep -F "minSdkVersion:'24'" "$badging"
           echo "Native libraries in APK:"
           unzip -Z1 "$apk" | grep '^lib/' || true
-          unzip -l "$apk" | grep -F "lib/armeabi-v7a/libijkplayer.so"
-          if unzip -l "$apk" | grep -E "lib/(arm64-v8a|x86|x86_64)/"; then
-            echo "Unexpected non-ARM32 native library found in API19 APK." >&2
+          unzip -l "$apk" | grep -F "lib/arm64-v8a/libijkplayer.so"
+          if unzip -l "$apk" | grep -E "lib/(armeabi-v7a|x86|x86_64)/"; then
+            echo "Unexpected non-ARM64 native library found in ARM64 APK." >&2
             exit 1
           fi
 
@@ -137,19 +138,19 @@ jobs:
           signature_status="signed"
           apk_sha256="$(sha256sum "$apk" | awk '{print $1}')"
           {
-            echo "## API19 APK"
+            echo "## ARM64 APK"
             echo
             printf '%s\n' "- Path: $apk"
             printf '%s\n' "- SHA-256: $apk_sha256"
             printf '%s\n' "- Signature: $signature_status"
-            printf '%s\n' "- ABI: armeabi-v7a"
-            printf '%s\n' "- minSdk: 19"
+            printf '%s\n' "- ABI: arm64-v8a"
+            printf '%s\n' "- minSdk: 24"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload KitKat release APK
+      - name: Upload ARM64 release APK
         uses: actions/upload-artifact@v4
         with:
-          name: blbl-api19-kitkat-release-${{ github.sha }}
+          name: NexaView-arm64-release-${{ github.sha }}
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
@@ -161,35 +162,38 @@ jobs:
           apk="$(find app/build/outputs/apk -type f -name '*.apk' | sort | tail -n 1)"
           test -s "$apk"
 
-          release_tag="api19-latest"
-          asset_name="blbl-api19-kitkat-latest.apk"
-          manifest_name="blbl-api19-kitkat-latest.json"
+          release_tag="arm64-latest"
+          asset_name="NexaView-arm64-latest.apk"
+          manifest_name="NexaView-arm64-latest.json"
           asset_path="$RUNNER_TEMP/$asset_name"
           manifest_path="$RUNNER_TEMP/$manifest_name"
           cp "$apk" "$asset_path"
-          apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${release_tag}/${asset_name}?v=${API19_VERSION_CODE}"
+          apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${release_tag}/${asset_name}?v=${ARM64_VERSION_CODE}"
           jq -n \
             --arg channel "test" \
-            --arg version_name "${API19_VERSION_NAME}" \
-            --argjson version_code "${API19_VERSION_CODE}" \
-            --argjson build_number "${API19_TEST_BUILD_NUMBER}" \
+            --arg version_name "${ARM64_VERSION_NAME}" \
+            --argjson version_code "${ARM64_VERSION_CODE}" \
+            --argjson build_number "${ARM64_TEST_BUILD_NUMBER}" \
             --arg commit "${GITHUB_SHA}" \
             --arg apk_url "$apk_url" \
-            --arg changelog "测试滚动构建 #${API19_TEST_BUILD_NUMBER}，提交 ${GITHUB_SHA:0:7}" \
-            '{channel: $channel, version_name: $version_name, version_code: $version_code, build_number: $build_number, commit: $commit, apk_url: $apk_url, changelog: $changelog}' \
+            --arg changelog "测试滚动构建 #${ARM64_TEST_BUILD_NUMBER}，提交 ${GITHUB_SHA:0:7}" \
+            --arg architecture "arm64" \
+            --arg abi "arm64-v8a" \
+            --argjson min_sdk 24 \
+            '{channel: $channel, version_name: $version_name, version_code: $version_code, build_number: $build_number, commit: $commit, architecture: $architecture, abi: $abi, min_sdk: $min_sdk, apk_url: $apk_url, changelog: $changelog}' \
             > "$manifest_path"
 
           if gh release view "$release_tag" >/dev/null 2>&1; then
             gh release edit "$release_tag" \
-              --title "NexaView API19 测试构建" \
-              --notes "由 mtga-api19-main 的 GitHub Actions 自动更新。这是测试版滚动构建，不属于正式版本。" \
+              --title "NexaView ARM64 测试构建" \
+              --notes "由 ARM64 GitHub Actions 自动更新。这是测试版滚动构建，不属于正式版本。" \
               --target "$GITHUB_SHA" \
               --prerelease \
               --latest=false
           else
             gh release create "$release_tag" \
-              --title "NexaView API19 测试构建" \
-              --notes "由 mtga-api19-main 的 GitHub Actions 自动更新。这是测试版滚动构建，不属于正式版本。" \
+              --title "NexaView ARM64 测试构建" \
+              --notes "由 ARM64 GitHub Actions 自动更新。这是测试版滚动构建，不属于正式版本。" \
               --prerelease \
               --latest=false \
               --target "$GITHUB_SHA"

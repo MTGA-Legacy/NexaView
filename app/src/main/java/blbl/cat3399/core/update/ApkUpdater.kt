@@ -46,20 +46,29 @@ object ApkUpdater {
         }
     }
 
-    private const val DEBUG_APK_URL = "https://cat3399.top/blbl/blbl-latest-debug.apk"
-    private const val RELEASE_APK_URL = "https://cat3399.top/blbl/blbl-latest-release.apk"
-    // This is a prerelease test build. Keep its explicit tag and asset name in sync with the
-    // API19 release workflows; formal updates use versioned vX.Y.Z-api19 releases below.
-    private const val API19_ROLLING_APK_URL =
-        "https://github.com/MTGA-Legacy/NexaView/releases/download/api19-latest/blbl-api19-kitkat-latest.apk"
-    private const val API19_TEST_MANIFEST_URL =
-        "https://github.com/MTGA-Legacy/NexaView/releases/download/api19-latest/blbl-api19-kitkat-latest.json"
-    private const val CHANGELOG_URL = "https://cat3399.top/blbl/CHANGELOG.md"
-    private const val API19_CHANGELOG_URL = "https://raw.githubusercontent.com/MTGA-Legacy/NexaView/mtga-api19-main/CHANGELOG.md"
+    private const val DEBUG_APK_URL = "https://github.com/MTGA-Legacy/NexaView/releases/latest/download/NexaView-latest.apk"
+    private const val RELEASE_APK_URL = "https://github.com/MTGA-Legacy/NexaView/releases/latest/download/NexaView-latest.apk"
+    // Each architecture has its own rolling test release and manifest.
+    private const val ARM32_ROLLING_APK_URL =
+        "https://github.com/MTGA-Legacy/NexaView/releases/download/arm32-latest/NexaView-arm32-latest.apk"
+    private const val ARM32_TEST_MANIFEST_URL =
+        "https://github.com/MTGA-Legacy/NexaView/releases/download/arm32-latest/NexaView-arm32-latest.json"
+    private const val ARM64_ROLLING_APK_URL =
+        "https://github.com/MTGA-Legacy/NexaView/releases/download/arm64-latest/NexaView-arm64-latest.apk"
+    private const val ARM64_TEST_MANIFEST_URL =
+        "https://github.com/MTGA-Legacy/NexaView/releases/download/arm64-latest/NexaView-arm64-latest.json"
+    private const val CHANGELOG_URL = "https://raw.githubusercontent.com/MTGA-Legacy/NexaView/yangshipin-tv-api19/CHANGELOG.md"
+    private const val CHANGELOG_REPO_URL = "https://raw.githubusercontent.com/MTGA-Legacy/NexaView/yangshipin-tv-api19/CHANGELOG.md"
+
+    private val rollingApkUrl: String
+        get() = if (isArm32Flavor) ARM32_ROLLING_APK_URL else ARM64_ROLLING_APK_URL
+
+    private val testManifestUrl: String
+        get() = if (isArm32Flavor) ARM32_TEST_MANIFEST_URL else ARM64_TEST_MANIFEST_URL
     val TEST_APK_URL: String
-        get() = if (isApi19Flavor) API19_ROLLING_APK_URL else if (BuildConfig.DEBUG) DEBUG_APK_URL else RELEASE_APK_URL
+        get() = if (BuildConfig.FLAVOR == "arm32" || BuildConfig.FLAVOR == "arm64") rollingApkUrl else if (BuildConfig.DEBUG) DEBUG_APK_URL else RELEASE_APK_URL
     val TEST_CHANGELOG_URL: String
-        get() = if (isApi19Flavor) API19_CHANGELOG_URL else CHANGELOG_URL
+        get() = if (BuildConfig.FLAVOR == "arm32" || BuildConfig.FLAVOR == "arm64") CHANGELOG_REPO_URL else CHANGELOG_URL
 
     private const val COOLDOWN_MS = 5_000L
 
@@ -116,6 +125,9 @@ object ApkUpdater {
         val versionCode: Int? = null,
         val testBuildNumber: Int? = null,
         val commit: String? = null,
+        val architecture: String? = null,
+        val abi: String? = null,
+        val minSdk: Int? = null,
         val versions: List<RemoteUpdate> = emptyList(),
     ) {
         val displayVersionName: String
@@ -142,7 +154,7 @@ object ApkUpdater {
             get() = changelog.ifBlank { "暂无更新日志" }
     }
 
-    fun supportsTestChannel(): Boolean = isApi19Flavor
+    fun supportsTestChannel(): Boolean = BuildConfig.FLAVOR == "arm32" || BuildConfig.FLAVOR == "arm64"
 
     fun currentChannel(): UpdateChannel {
         if (!supportsTestChannel()) return UpdateChannel.FORMAL
@@ -170,7 +182,7 @@ object ApkUpdater {
                 try {
                     return@withContext when (channel) {
                         UpdateChannel.TEST -> fetchTestUpdateOnce()
-                        UpdateChannel.FORMAL -> fetchLatestUpdateOnce(if (isApi19Flavor) API19_CHANGELOG_URL else CHANGELOG_URL)
+                        UpdateChannel.FORMAL -> fetchLatestUpdateOnce(if (supportsTestChannel()) CHANGELOG_REPO_URL else CHANGELOG_URL)
                     }
                 } catch (t: Throwable) {
                     if (t is CancellationException) throw t
@@ -207,7 +219,7 @@ object ApkUpdater {
             Request.Builder()
                 // The rolling release reuses one asset name. A cache key prevents an
                 // older CDN response from hiding a newly published test manifest.
-                .url("$API19_TEST_MANIFEST_URL?t=${System.currentTimeMillis()}")
+                .url("$testManifestUrl?t=${System.currentTimeMillis()}")
                 .header("Cache-Control", "no-cache, no-store")
                 .header("Pragma", "no-cache")
                 .get()
@@ -234,7 +246,19 @@ object ApkUpdater {
         val versionCode = json.optLong("version_code", -1L).takeIf { it in 1..Int.MAX_VALUE }?.toInt()
         val buildNumber = json.optLong("build_number", -1L).takeIf { it in 1..Int.MAX_VALUE }?.toInt()
         val commit = json.optString("commit").trim().takeIf { it.isNotBlank() }
-        val apkUrl = json.optString("apk_url").trim().takeIf { it.isNotBlank() } ?: API19_ROLLING_APK_URL
+        val architecture = json.optString("architecture").trim().takeIf { it.isNotBlank() }
+        val abi = json.optString("abi").trim().takeIf { it.isNotBlank() }
+        val minSdk = json.optLong("min_sdk", -1L).takeIf { it in 1..Int.MAX_VALUE }?.toInt()
+        if (architecture != null) check(architecture == BuildConfig.FLAVOR) { "测试更新架构不匹配" }
+        if (abi != null) {
+            val expectedAbi = if (isArm32Flavor) "armeabi-v7a" else "arm64-v8a"
+            check(abi == expectedAbi) { "测试更新 ABI 不匹配" }
+        }
+        if (minSdk != null) {
+            val expectedMinSdk = if (isArm32Flavor) 19 else 24
+            check(minSdk == expectedMinSdk) { "测试更新最低系统版本不匹配" }
+        }
+        val apkUrl = json.optString("apk_url").trim().takeIf { it.isNotBlank() } ?: rollingApkUrl
         return RemoteUpdate(
             versionName = versionName,
             changelog = json.optString("changelog").trim(),
@@ -243,6 +267,9 @@ object ApkUpdater {
             versionCode = versionCode,
             testBuildNumber = buildNumber,
             commit = commit,
+            architecture = architecture,
+            abi = abi,
+            minSdk = minSdk,
         )
     }
 
@@ -278,23 +305,24 @@ object ApkUpdater {
     }
 
     fun apkUrlFor(versionName: String, channel: UpdateChannel = currentChannel()): String {
-        if (channel == UpdateChannel.TEST && isApi19Flavor) return API19_ROLLING_APK_URL
+        if (channel == UpdateChannel.TEST && supportsTestChannel()) return rollingApkUrl
         val cleanVersion =
             versionName
                 .trim()
                 .removePrefix("v")
-                .removeSuffix("-kitkat")
-                .removeSuffix("-api19")
-        return if (isApi19Flavor) {
-            "https://github.com/MTGA-Legacy/NexaView/releases/download/v$cleanVersion-api19/blbl-android-$cleanVersion-api19-release.apk"
+        return if (supportsTestChannel()) {
+            "https://github.com/MTGA-Legacy/NexaView/releases/download/v$cleanVersion-$architecture/NexaView-$architecture-$cleanVersion-release.apk"
         } else {
             val buildChannel = if (BuildConfig.DEBUG) "debug" else "release"
-            "https://cat3399.top/blbl/blbl-$cleanVersion-$buildChannel.apk"
+            "https://github.com/MTGA-Legacy/NexaView/releases/download/v$cleanVersion-$architecture/NexaView-$architecture-$cleanVersion-release.apk"
         }
     }
 
-    private val isApi19Flavor: Boolean
-        get() = BuildConfig.FLAVOR == "kitkat"
+    private val isArm32Flavor: Boolean
+        get() = BuildConfig.FLAVOR == "arm32"
+
+    private val architecture: String
+        get() = BuildConfig.FLAVOR
 
     fun apkUrlFor(update: RemoteUpdate): String = update.apkUrl ?: apkUrlFor(update.versionName, update.channel)
 
@@ -345,7 +373,7 @@ object ApkUpdater {
         runCatching { target.delete() }
 
         val downloadUrl =
-            if (isApi19Flavor && url == API19_ROLLING_APK_URL) {
+            if (supportsTestChannel() && url == rollingApkUrl) {
                 "$url?t=${System.currentTimeMillis()}"
             } else {
                 url

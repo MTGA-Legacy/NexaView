@@ -1,29 +1,19 @@
 # Third-party notices
 
-NexaView is maintained as an independent downstream project. This file records
-known sources and does not replace the license text shipped by each dependency.
+NexaView 由 MTGA-Legacy 独立维护。本文件记录已知的历史来源和运行时依赖，不能替代各项目或依赖包附带的完整许可证文本。
 
-## Upstream and referenced projects
+## 历史来源与参考项目
 
-- `cat3399/blbl`: historical upstream source. The upstream repository currently
-  has no root `LICENSE`, `COPYING`, or `NOTICE` file in the checked branch.
-  Upstream-derived code is therefore not covered by
-  `LICENSE-MTGA-ORIGINAL.md` unless its original author has granted separate
-  permission.
-- `SocialSisterYi/bilibili-API-collect`: API documentation and reference
-  material used during development.
-- `xiaye13579/BBLL`: some interaction and TV layout ideas were studied during
-  earlier development. NexaView does not claim ownership of that project.
-- `bggRGjQaUbCoE/PiliPlus`: selected implementation ideas were studied during
-  earlier development. NexaView does not claim ownership of that project.
-- `debugly/ijkplayer`: Android player native library and related integration.
+- cat3399/blbl：历史上游代码来源。该仓库在核对的分支中未发现根目录 LICENSE、COPYING 或 NOTICE 文件，因此继承代码的版权和许可状态仍需按原作者或原项目的有效声明处理，不自动纳入 LICENSE-MTGA-ORIGINAL.md。
+- SocialSisterYi/bilibili-API-collect：接口文档和参考资料。
+- xiaye13579/BBLL：早期交互和电视布局研究参考，不主张拥有该项目的代码或资源。
+- bggRGjQaUbCoE/PiliPlus：部分实现思路研究参考，不主张拥有该项目的代码或资源。
+- debugly/ijkplayer：Android 播放器 native 库及相关集成。
 
-## Runtime dependencies
+这些条目只用于追踪来源，不代表 NexaView 与相关项目存在官方合作、背书或统一许可证。
 
-The Android application also includes or depends on AndroidX, Material
-Components, Media3, OkHttp, Conscrypt, Kotlin coroutines, Protobuf, ZXing and
-other packages. Their license notices are provided by the corresponding
-artifacts and remain applicable to those artifacts.
+## 运行时依赖
 
-When redistributing a build, preserve the license and notice files required by
-the dependencies included in that build.
+应用还包含或依赖 AndroidX、Material Components、Media3、OkHttp、Conscrypt、Kotlin coroutines、Protobuf、ZXing 以及其他软件包。每个依赖的许可证和 NOTICE 以对应发布物附带的文本为准。
+
+重新分发构建产物时，请保留本仓库的许可证文件，以及构建中实际包含的依赖所要求的许可证和 NOTICE 文件。

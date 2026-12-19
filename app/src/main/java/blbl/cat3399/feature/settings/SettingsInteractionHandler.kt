@@ -1601,6 +1601,8 @@ class SettingsInteractionHandler(
 
             SettingId.ProjectUrl -> showProjectDialog()
 
+            SettingId.SourceLicense -> showSourceLicenseDialog()
+
             SettingId.QqGroup -> {
                 copyToClipboard(label = "QQ交流群", text = SettingsConstants.QQ_GROUP, toastText = "已复制群号：${SettingsConstants.QQ_GROUP}")
             }
@@ -2876,6 +2878,33 @@ class SettingsInteractionHandler(
                     android.view.LayoutInflater.from(dialogContext)
                         .inflate(blbl.cat3399.R.layout.view_popup_message, null, false) as TextView
                 tv.text = SettingsConstants.PROJECT_URL
+                tv
+            },
+        )
+    }
+
+    private fun showSourceLicenseDialog() {
+        AppPopup.custom(
+            context = activity,
+            title = "来源与许可证",
+            cancelable = true,
+            actions = listOf(PopupAction(role = PopupActionRole.NEGATIVE, text = "关闭")),
+            preferredActionRole = PopupActionRole.NEGATIVE,
+            content = { dialogContext ->
+                val tv =
+                    LayoutInflater.from(dialogContext)
+                        .inflate(R.layout.view_popup_message, null, false) as TextView
+                tv.text = """
+                    NexaView 由 MTGA-Legacy 社区维护。
+
+                    本项目基于既有开源代码和第三方组件继续开发。历史来源仅用于说明代码和资源的继承关系，不代表任何项目之间存在官方合作或授权关系。
+
+                    MTGA-Legacy 明确标注的原创贡献适用仓库中的 MIT 许可。继承代码、图片、播放器和其他依赖仍受各自版权与许可证约束，请同时阅读仓库中的 THIRD_PARTY_NOTICES.md 及依赖附带的许可文本。
+
+                    完整文本已随应用放在 assets/licenses/ 目录中。
+
+                    NexaView 与相关视频平台没有隶属关系。网络接口、登录状态和内容服务由第三方平台提供，使用时请遵守当地法律、平台规则和各依赖的许可证。
+                """.trimIndent()
                 tv
             },
         )

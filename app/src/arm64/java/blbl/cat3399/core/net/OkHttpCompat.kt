@@ -13,7 +13,7 @@ import okio.BufferedSink
 import okio.Sink
 import okio.buffer
 
-// OkHttp 4.x (Kotlin-style API) compat shim for lollipopplus flavor
+// OkHttp 4.x (Kotlin-style API) compat shim for arm64 flavor
 
 fun Response.statusCode(): Int = code
 fun Response.statusMessage(): String = message

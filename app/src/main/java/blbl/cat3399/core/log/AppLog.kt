@@ -12,7 +12,7 @@ import java.util.Date
 import java.util.Locale
 
 object AppLog {
-    private const val PREFIX = "BLBL"
+    private const val PREFIX = "NEXAVIEW"
     private const val LOG_DIR_NAME = "logs"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private const val MAX_RECENT_LINES = 500
@@ -34,7 +34,7 @@ object AppLog {
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
         writer = FileLogWriter(
             directory = logDir(context),
-            sessionName = "blbl_$timestamp",
+            sessionName = "nexaview_$timestamp",
             scope = scope,
             onFailure = { message, error -> reportFileFailure("AppLog", message, error) },
         )
