@@ -13,6 +13,7 @@ import android.widget.EditText
 import androidx.appcompat.app.AppCompatActivity
 import blbl.cat3399.core.log.AppLog
 import blbl.cat3399.BuildConfig
+import blbl.cat3399.core.net.BiliClient
 import blbl.cat3399.core.remote.RemoteDebugHost
 import blbl.cat3399.core.util.DeviceAbi
 import blbl.cat3399.core.remote.RemoteCommandHost
