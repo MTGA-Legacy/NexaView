@@ -182,7 +182,7 @@ jobs:
           export AWS_EC2_METADATA_DISABLED=true
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
-          KEY_PREFIX="${R2_PREFIX:-blbl}"
+          KEY_PREFIX="${R2_PREFIX:-nexaview}"
           KEY_PREFIX="${KEY_PREFIX%/}"
           if [ -n "${KEY_PREFIX}" ]; then
             KEY_PREFIX="${KEY_PREFIX}/"

@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       AAR_PATH: app/libs/ijkplayer-cmake-release.aar
-      KEY_ROOT: blbl/ijkplayer
+      KEY_ROOT: nexaview/ijkplayer
       PUBLIC_BASE_URL: https://cat3399.top/blbl/ijkplayer
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
