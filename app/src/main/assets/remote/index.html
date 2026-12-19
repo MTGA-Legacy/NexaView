@@ -17,12 +17,23 @@
     button { min-height: 58px; border: 0; border-radius: 16px; background: #282b33; color: #fff; font-size: 18px; touch-action: manipulation; }
     button:active { background: #575d6b; transform: scale(.98); }
     .secondary { margin-top: 18px; }
+    .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .developer { border-top: 1px solid #333743; margin-top: 28px; padding-top: 4px; }
+    .developer[hidden] { display: none; }
+    .debug-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .debug-actions button { min-height: 46px; font-size: 15px; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #1c1e24; border-radius: 12px; padding: 12px; min-height: 90px; color: #d8dee9; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hint { color: #aeb4c0; font-size: 13px; line-height: 1.45; }
   </style>
 </head>
 <body>
   <main>
     <h1>NexaView Remote</h1>
     <div id="state">已连接电视</div>
+    <div class="toolbar">
+      <button type="button" id="dev-toggle">开发者界面</button>
+      <button type="button" data-key="home">回到主页</button>
+    </div>
         <form class="input" id="text-form">
           <input id="text-input" autocomplete="off" placeholder="输入文字后发送到电视" />
           <button type="submit">发送</button>
@@ -37,6 +48,19 @@
     </section>
     <section class="pad secondary">
       <button data-key="volume_down">音量−</button><button data-key="mute">静音</button><button data-key="volume_up">音量＋</button>
+    </section>
+    <section class="developer" id="developer" hidden>
+      <h2>开发者调试</h2>
+      <div class="hint">只读取当前页面、焦点、播放器状态、事件和最近日志；动作仍使用固定遥控命令。</div>
+      <div class="debug-actions">
+        <button type="button" id="debug-overview">读取页面状态</button>
+        <button type="button" id="debug-focus">读取焦点路径</button>
+        <button type="button" id="debug-player">读取播放器状态</button>
+        <button type="button" id="debug-events">读取事件</button>
+        <button type="button" id="debug-logs">读取日志</button>
+        <button type="button" id="debug-smoke">运行基础测试</button>
+      </div>
+      <pre id="debug-output">点击上面的按钮读取调试信息</pre>
     </section>
   </main>
   <script>
@@ -77,6 +101,37 @@
         state.textContent = '提交失败，请确认电视上的输入框已获得焦点';
       }
     });
+    document.getElementById('dev-toggle').addEventListener('click', () => {
+      const panel = document.getElementById('developer');
+      panel.hidden = !panel.hidden;
+    });
+    let lastEventId = 0;
+    async function debugGet(path) {
+      try {
+        const response = await fetch(path + '&token=' + encodeURIComponent(token));
+        const value = await response.json();
+        if (value.events && value.events.length) lastEventId = value.events[value.events.length - 1].id || lastEventId;
+        document.getElementById('debug-output').textContent = JSON.stringify(value, null, 2);
+      } catch (error) { document.getElementById('debug-output').textContent = String(error); }
+    }
+    async function debugSmoke() {
+      const output = document.getElementById('debug-output');
+      try {
+        const pingResponse = await fetch('/api/debug/action?action=diagnostic_ping&token=' + encodeURIComponent(token), { method: 'POST' });
+        const overviewResponse = await fetch('/api/debug/overview?token=' + encodeURIComponent(token));
+        const focusResponse = await fetch('/api/debug/focus?token=' + encodeURIComponent(token));
+        const ping = await pingResponse.json();
+        const overview = await overviewResponse.json();
+        const focus = await focusResponse.json();
+        output.textContent = JSON.stringify({ ok: !!(ping.ok && overview.ok && focus.ok), ping: ping, overview: overview, focus: focus }, null, 2);
+      } catch (error) { output.textContent = String(error); }
+    }
+    document.getElementById('debug-overview').addEventListener('click', () => debugGet('/api/debug/overview?token=' + encodeURIComponent(token)));
+    document.getElementById('debug-focus').addEventListener('click', () => debugGet('/api/debug/focus?token=' + encodeURIComponent(token)));
+    document.getElementById('debug-player').addEventListener('click', () => debugGet('/api/debug/player?token=' + encodeURIComponent(token)));
+    document.getElementById('debug-events').addEventListener('click', () => debugGet('/api/debug/events?after=' + lastEventId + '&token=' + encodeURIComponent(token)));
+    document.getElementById('debug-logs').addEventListener('click', () => debugGet('/api/debug/logs?limit=120&token=' + encodeURIComponent(token)));
+    document.getElementById('debug-smoke').addEventListener('click', debugSmoke);
   </script>
 </body>
 </html>

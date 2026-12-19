@@ -15,6 +15,9 @@ object AppLog {
     private const val PREFIX = "BLBL"
     private const val LOG_DIR_NAME = "logs"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private const val MAX_RECENT_LINES = 500
+    private val recentLock = Any()
+    private val recentLines = java.util.ArrayDeque<String>()
 
     @Volatile
     private var writer: FileLogWriter? = null
@@ -62,7 +65,27 @@ object AppLog {
         writeLogcat(Log.WARN, tag, "$message\n${error.stackTraceToString()}")
     }
 
+    fun recent(limit: Int = 200): List<String> {
+        val safeLimit = limit.coerceIn(1, MAX_RECENT_LINES)
+        return synchronized(recentLock) {
+            recentLines.toList().takeLast(safeLimit)
+        }
+    }
+
     private fun writeLogcat(priority: Int, tag: String, message: String) {
+        val level = when (priority) {
+            Log.VERBOSE -> 'V'
+            Log.DEBUG -> 'D'
+            Log.INFO -> 'I'
+            Log.WARN -> 'W'
+            Log.ERROR -> 'E'
+            else -> 'A'
+        }
+        val line = "$level $tag: ${message.lineSequence().firstOrNull().orEmpty()}"
+        synchronized(recentLock) {
+            recentLines.addLast(line)
+            while (recentLines.size > MAX_RECENT_LINES) recentLines.removeFirst()
+        }
         try {
             Log.println(priority, "$PREFIX/$tag", message)
         } catch (error: Exception) {
