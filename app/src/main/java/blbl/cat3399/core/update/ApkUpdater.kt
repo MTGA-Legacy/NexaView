@@ -214,7 +214,6 @@ object ApkUpdater {
             for (index in 0 until releases.length()) {
                 val release = releases.optJSONObject(index) ?: continue
                 if (release.optBoolean("draft", false)) continue
-                if (release.optBoolean("prerelease", false) != (channel == UpdateChannel.TEST)) continue
                 val assets = release.optJSONArray("assets") ?: continue
                 for (assetIndex in 0 until assets.length()) {
                     val asset = assets.optJSONObject(assetIndex) ?: continue
@@ -228,7 +227,12 @@ object ApkUpdater {
                         .build()
                     okHttp.newCall(manifestRequest).execute().use { manifest ->
                         check(manifest.isSuccessful) { "HTTP ${manifest.statusCode()} ${manifest.statusMessage()}" }
-                        return parseReleaseManifest(manifest.bodyOrNull()?.string() ?: error("empty update manifest"), channel)
+                        val raw = manifest.bodyOrNull()?.string() ?: error("empty update manifest")
+                        // Test and formal Releases share the repository's Latest
+                        // ordering, so select by the signed manifest channel
+                        // instead of GitHub's prerelease flag.
+                        runCatching { parseReleaseManifest(raw, channel) }
+                            .onSuccess { return it }
                     }
                 }
             }

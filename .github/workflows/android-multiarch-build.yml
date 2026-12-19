@@ -176,8 +176,9 @@ jobs:
               --target "$GITHUB_SHA"
             )
             if [[ "$channel" == test ]]; then
-              # The rolling test channel is the public GitHub Latest release.
-              release_args+=(--prerelease --latest)
+              # GitHub cannot mark a prerelease as Latest. Test Releases are
+              # regular Releases whose manifest identifies the test channel.
+              release_args+=(--latest)
             else
               # Formal releases remain selectable by tag and do not replace the
               # rolling test release shown by the repository's Latest link.

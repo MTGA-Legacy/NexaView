@@ -22,7 +22,7 @@ NexaView 与任何视频平台官方没有隶属、授权或代表关系。项�
 - ARM64：`NexaView-...-arm64.apk`，Android 7.0+，`arm64-v8a`
 - 通用版：`NexaView-...-all.apk`，Android 7.0+，同时包含 `armeabi-v7a` 与 `arm64-v8a`
 
-推送构建产生的 Release 标记为预发布测试版，并始终更新 GitHub 的 **Latest** 入口；因此直接下载 Latest 得到的是最新测试版。应用会读取同一个 Release 中的更新清单，并按当前构建选择 ARM32、ARM64 或通用 APK。正式版使用 `v主版本号` 标签发布，默认不替换 Latest；安装正式版后，更新检查默认只查正式版。
+推送构建产生测试通道 Release，并始终更新 GitHub 的 **Latest** 入口；因此直接下载 Latest 得到的是最新测试版。应用会读取同一个 Release 中的更新清单，并按当前构建选择 ARM32、ARM64 或通用 APK。正式版使用 `v主版本号` 标签发布，默认不替换 Latest；安装正式版后，更新检查默认只查正式版。
 
 同一架构的后续版本使用相同的应用标识和签名，可以直接覆盖更新。旧版包名不同，首次迁移需要卸载重装。
 
