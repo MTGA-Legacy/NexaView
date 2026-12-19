@@ -8,6 +8,9 @@ import android.os.Bundle
 import android.os.Build
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.appcompat.app.AppCompatActivity
@@ -137,6 +140,57 @@ open class BaseActivity : AppCompatActivity(), RemoteCommandHost, RemoteDebugHos
         return org.json.JSONObject()
             .put("active", false)
             .put("activity", javaClass.name)
+    }
+
+    override fun remoteDebugPage(): org.json.JSONObject {
+        val root = window?.decorView ?: return org.json.JSONObject().put("active", false)
+        val focused = currentFocus
+        return org.json.JSONObject()
+            .put("active", true)
+            .put("activity", javaClass.name)
+            .put("focused_id", focused?.let(::debugResourceName) ?: org.json.JSONObject.NULL)
+            .put("tree", debugViewNode(root, depth = 0, budget = intArrayOf(600)))
+    }
+
+    private fun debugViewNode(view: View, depth: Int, budget: IntArray): org.json.JSONObject {
+        val result = org.json.JSONObject()
+            .put("class", view.javaClass.name)
+            .put("id", debugResourceName(view) ?: org.json.JSONObject.NULL)
+            .put("visibility", when (view.visibility) {
+                View.VISIBLE -> "visible"
+                View.INVISIBLE -> "invisible"
+                else -> "gone"
+            })
+            .put("enabled", view.isEnabled)
+            .put("focused", view.isFocused)
+            .put("focusable", view.isFocusable)
+            .put("clickable", view.isClickable)
+            .put("selected", view.isSelected)
+            .put("x", view.left)
+            .put("y", view.top)
+            .put("width", view.width)
+            .put("height", view.height)
+        if (view is TextView) {
+            result.put("text", view.text?.toString()?.take(300) ?: "")
+            result.put("hint", view.hint?.toString()?.take(160) ?: "")
+        }
+        view.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let { result.put("description", it.take(300)) }
+        if (depth >= 12 || budget[0] <= 0) return result.put("truncated", true)
+        if (view is ViewGroup) {
+            val children = org.json.JSONArray()
+            for (index in 0 until view.childCount) {
+                if (budget[0]-- <= 0) break
+                children.put(debugViewNode(view.getChildAt(index), depth + 1, budget))
+            }
+            result.put("children", children)
+        }
+        return result
+    }
+
+    private fun debugResourceName(view: View): String? {
+        val id = view.id
+        if (id == View.NO_ID) return null
+        return runCatching { resources.getResourceEntryName(id) }.getOrNull()
     }
 
     override fun remoteDebugAction(action: String): Boolean {

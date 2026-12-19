@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import blbl.cat3399.core.log.AppLog
+import blbl.cat3399.core.net.BiliClient
 import blbl.cat3399.ui.MainActivity
 import org.json.JSONArray
 import org.json.JSONObject
@@ -206,7 +207,7 @@ class RemoteControlManager(
 
             val path = target.substringBefore('?')
             val params = parseQuery(target.substringAfter('?', ""))
-            if (!isValidToken(params["token"])) {
+            if (!isAuthorized(params["token"])) {
                 respond(client, 403, "Forbidden", "invalid token")
                 return
             }
@@ -226,6 +227,9 @@ class RemoteControlManager(
 
                 method == "GET" && path == "/api/debug/player" ->
                     respond(client, 200, "OK", debugPlayer().toString(), "application/json; charset=utf-8")
+
+                method == "GET" && path == "/api/debug/page" ->
+                    respond(client, 200, "OK", debugPage().toString(), "application/json; charset=utf-8")
 
                 method == "GET" && path == "/api/debug/events" -> {
                     val after = params["after"]?.toLongOrNull() ?: 0L
@@ -393,6 +397,9 @@ class RemoteControlManager(
         return JSONObject()
             .put("ok", true)
             .put("running", isRunning())
+            .put("developer_mode", BiliClient.prefs.developerDebugEnabled)
+            .put("token_required", !BiliClient.prefs.developerDebugEnabled)
+            .put("port", PORT)
             .put("activity", activity?.javaClass?.name ?: JSONObject.NULL)
     }
 
@@ -401,6 +408,8 @@ class RemoteControlManager(
     private fun debugFocus(): JSONObject = readDebug("focus")
 
     private fun debugPlayer(): JSONObject = readDebug("player")
+
+    private fun debugPage(): JSONObject = readDebug("page")
 
     private fun readDebug(kind: String): JSONObject {
         val activity = synchronized(lock) { resumedActivity }
@@ -413,6 +422,7 @@ class RemoteControlManager(
                     "overview" -> host?.remoteDebugOverview()
                     "focus" -> host?.remoteDebugFocus()
                     "player" -> host?.remoteDebugPlayer()
+                    "page" -> host?.remoteDebugPage()
                     else -> null
                 } ?: JSONObject().put("active", false)
             result.put("ok", true)
@@ -475,6 +485,11 @@ class RemoteControlManager(
     private fun isValidToken(candidate: String?): Boolean {
         val expected = synchronized(lock) { serverToken }
         return !candidate.isNullOrBlank() && candidate == expected
+    }
+
+    private fun isAuthorized(candidate: String?): Boolean {
+        if (isValidToken(candidate)) return true
+        return candidate.isNullOrBlank() && BiliClient.prefs.developerDebugEnabled
     }
 
     private fun parseQuery(query: String): Map<String, String> {

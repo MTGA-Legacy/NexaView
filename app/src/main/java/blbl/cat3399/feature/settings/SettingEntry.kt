@@ -125,6 +125,9 @@ enum class SettingId(
     DeviceScreen("device_screen"),
     DeviceRam("device_ram"),
 
+    // 开发者调试
+    DeveloperDebugEnabled("developer_debug_enabled"),
+
 }
 
 data class SettingEntry(

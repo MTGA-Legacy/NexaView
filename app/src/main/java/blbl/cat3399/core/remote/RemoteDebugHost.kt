@@ -10,5 +10,8 @@ interface RemoteDebugHost {
 
     fun remoteDebugPlayer(): JSONObject = JSONObject().put("active", false)
 
+    /** Returns a semantic view tree for node-style automation and inspection. */
+    fun remoteDebugPage(): JSONObject = JSONObject().put("active", false)
+
     fun remoteDebugAction(action: String): Boolean
 }

@@ -547,6 +547,16 @@ class SettingsRenderer(
                     SettingEntry(SettingId.DeviceDecoder, "硬件解码器", deviceCodecSupportValue, null),
                 )
 
+            "开发者调试" ->
+                listOf(
+                    SettingEntry(
+                        SettingId.DeveloperDebugEnabled,
+                        "局域网开发者调试",
+                        if (prefs.developerDebugEnabled) "开" else "关",
+                        "开启后允许本地 CLI 直接读取页面节点、播放器状态、事件和日志，并发送遥控操作；仅在可信局域网使用",
+                    ),
+                )
+
             else -> emptyList()
         }
     }

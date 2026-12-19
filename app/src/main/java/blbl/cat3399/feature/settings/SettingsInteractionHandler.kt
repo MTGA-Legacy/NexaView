@@ -48,6 +48,7 @@ import blbl.cat3399.core.ui.popup.PopupAction
 import blbl.cat3399.core.ui.popup.PopupActionRole
 import blbl.cat3399.core.update.ApkUpdateFlow
 import blbl.cat3399.core.update.ApkUpdater
+import blbl.cat3399.BlblApp
 import blbl.cat3399.core.theme.LauncherIconManager
 import blbl.cat3399.feature.player.engine.IjkPlayerPlugin
 import blbl.cat3399.feature.player.engine.IjkPlayerPluginUi
@@ -1536,6 +1537,24 @@ class SettingsInteractionHandler(
 
             SettingId.PlayerDebugEnabled -> {
                 prefs.playerDebugEnabled = !prefs.playerDebugEnabled
+                renderer.refreshSection(entry.id)
+            }
+
+            SettingId.DeveloperDebugEnabled -> {
+                val enabled = !prefs.developerDebugEnabled
+                prefs.developerDebugEnabled = enabled
+                if (enabled) {
+                    val info = BlblApp.instance.remoteControl.start()
+                    if (info == null) {
+                        prefs.developerDebugEnabled = false
+                        AppToast.showLong(activity, "开发者调试服务启动失败")
+                    } else {
+                        AppToast.show(activity, "开发者调试已开启，端口 " + info.port + " 可直接连接")
+                    }
+                } else {
+                    BlblApp.instance.remoteControl.stop()
+                    AppToast.show(activity, "开发者调试已关闭")
+                }
                 renderer.refreshSection(entry.id)
             }
 

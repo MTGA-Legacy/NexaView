@@ -56,6 +56,7 @@ class SettingsActivity : BaseActivity() {
             "关于应用",
             "设备信息",
             "高级播放器",
+            "开发者调试",
         )
 
     override fun onCreate(savedInstanceState: Bundle?) {

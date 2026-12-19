@@ -36,6 +36,9 @@ class BlblApp : MultiDexApplication() {
             installConscrypt()
         }
         BiliClient.init(this)
+        if (BiliClient.prefs.developerDebugEnabled) {
+            remoteControl.start()
+        }
         LauncherIconManager.apply(this)
         appScope.launch {
             runCatching { WebCookieMaintainer.ensureDailyMaintenance() }

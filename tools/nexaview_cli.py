@@ -18,10 +18,9 @@ class RemoteClient:
         parsed = urlsplit(remote_url)
         if parsed.scheme not in {"http", "https"} or not parsed.netloc: raise RemoteError("--url 必须是二维码中的 http(s) 地址")
         query = parse_qs(parsed.query); self.base = urlunsplit((parsed.scheme, parsed.netloc, "", "", "")); self.token = query.get("token", [""])[0]
-        if not self.token: raise RemoteError("二维码 URL 缺少 token 参数")
         self.timeout = timeout
     def request(self, path: str, method: str = "GET", **params: Any) -> dict[str, Any]:
-        query = {"token": self.token}; query.update({key: str(value) for key, value in params.items() if value is not None})
+        query = ({"token": self.token} if self.token else {}); query.update({key: str(value) for key, value in params.items() if value is not None})
         request = Request(f"{self.base}{path}?{urlencode(query)}", method=method, headers={"Accept": "application/json"})
         try:
             with urlopen(request, timeout=self.timeout) as response: raw = response.read().decode("utf-8")
@@ -38,6 +37,7 @@ class RemoteClient:
     def overview(self) -> dict[str, Any]: return self.request("/api/debug/overview")
     def focus(self) -> dict[str, Any]: return self.request("/api/debug/focus")
     def player(self) -> dict[str, Any]: return self.request("/api/debug/player")
+    def page(self) -> dict[str, Any]: return self.request("/api/debug/page")
     def events(self, after: int = 0, limit: int = 100) -> dict[str, Any]: return self.request("/api/debug/events", after=after, limit=limit)
     def logs(self, limit: int = 120) -> dict[str, Any]: return self.request("/api/debug/logs", limit=limit)
     def key(self, key: str) -> dict[str, Any]: return self.request("/api/command", "POST", key=key)
@@ -69,13 +69,13 @@ def replay(client: RemoteClient, scenario_path: Path, wait: float) -> dict[str, 
         if wait > 0: time.sleep(wait)
     return {"ok": True, "steps": len(results), "results": results}
 def snapshot(client: RemoteClient, output: Path) -> dict[str, Any]:
-    data = {"captured_at_ms": round(time.time() * 1000), "status": client.status(), "overview": client.overview(), "focus": client.focus(), "player": client.player(), "events": client.events().get("events", []), "logs": client.logs().get("lines", [])}
+    data = {"captured_at_ms": round(time.time() * 1000), "status": client.status(), "overview": client.overview(), "focus": client.focus(), "page": client.page(), "player": client.player(), "events": client.events().get("events", []), "logs": client.logs().get("lines", [])}
     output.parent.mkdir(parents=True, exist_ok=True); output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"ok": True, "output": str(output), "event_count": len(data["events"]), "log_count": len(data["logs"])}
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="NexaView 局域网开发者与自动测试 CLI"); parser.add_argument("--url", default=os.environ.get("NEXAVIEW_REMOTE_URL"), help="二维码中的 /remote?token=... 地址"); parser.add_argument("--timeout", type=float, default=8.0); parser.add_argument("--json", action="store_true", help="输出机器可读 JSON")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("status", "overview", "focus", "player", "smoke"): sub.add_parser(name)
+    for name in ("status", "overview", "focus", "player", "page", "smoke"): sub.add_parser(name)
     events = sub.add_parser("events"); events.add_argument("--after", type=int, default=0); events.add_argument("--limit", type=int, default=100)
     logs = sub.add_parser("logs"); logs.add_argument("--limit", type=int, default=120)
     key = sub.add_parser("key"); key.add_argument("key", choices=("up", "down", "left", "right", "ok", "back", "home", "play", "enter", "volume_up", "volume_down", "mute"))
@@ -90,6 +90,7 @@ def execute(args: argparse.Namespace) -> dict[str, Any]:
     if args.command == "overview": return client.overview()
     if args.command == "focus": return client.focus()
     if args.command == "player": return client.player()
+    if args.command == "page": return client.page()
     if args.command == "events": return client.events(args.after, args.limit)
     if args.command == "logs": return client.logs(args.limit)
     if args.command == "key": return client.key(args.key)
