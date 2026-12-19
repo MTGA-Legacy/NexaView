@@ -1,109 +1,79 @@
-# blbl-android
+# NexaView
 
-一个第三方哔哩哔哩安卓 App，支持触摸、遥控，以及安卓5，适用于平板、TV、车机等设备。
+NexaView 是一个面向电视、平板、车机和触摸设备的第三方视频客户端。项目由 MTGA-Legacy 社区维护，提供遥控导航、扫码登录、视频播放、弹幕、字幕、搜索和多种播放设置。
 
-
-## 界面预览
-
-**推荐页**
-![推荐页](./example-pic/推荐页.png)
-
-**分类页**
-![分类页](./example-pic/分类页.png)
-
-**动态页**
-![动态页](./example-pic/动态页.png)
-
-**直播页**
-![直播页](./example-pic/直播页.png)
-
-**我的页**
-![我的页](./example-pic/我的页.png)
-
-**搜索页**
-![搜索页](./example-pic/搜索页.png)
-
-**追番**
-![追番](./example-pic/追番.png)
-
-**视频播放页**
-![视频播放页](./example-pic/视频播放页.png)
+NexaView 与任何视频平台官方没有隶属、授权或代表关系。项目名称、应用包名和部分网络接口仍保留历史兼容标识，以保证已有安装包可以升级。
 
 ## 功能概览
 
-- 侧边栏导航：搜索 / 推荐 / 分类 / 动态 / 直播 / 我的
-- 扫码登录入口
-- 视频播放：Media3(ExoPlayer)，支持分辨率/编码/倍速/字幕/弹幕等设置
-- 设置页：播放与弹幕偏好等
+- 侧边栏导航：搜索、推荐、分类、动态、直播和个人内容
+- 网页二维码登录
+- 电视遥控器：方向、返回、主页、播放、音量和文字输入
+- 视频播放：清晰度、编码、倍速、字幕、弹幕和播放器内核设置
+- API19 兼容版本：Android 4.4、`minSdk=19`、`armeabi-v7a` 和兼容 TLS 网络栈
+- 正式版与测试版更新通道
+- 开发者遥控与 CLI 自动测试工具（持续建设中）
 
-## 技术栈
+## 下载与更新
 
-- Kotlin + AndroidX + ViewBinding
-- Media3(ExoPlayer)/[Ijkplayer](https://github.com/cat3399/ijkplayer)
-- OkHttp
-- Protobuf-lite
-- Material / RecyclerView / ViewPager2
+正式版请从 [Releases](https://github.com/MTGA-Legacy/NexaView/releases) 下载带版本号的 APK。API19 正式版使用 `vX.Y.Z-api19` 标签；固定文件名的 `blbl-latest-api19-release.apk` 仅用于兼容旧下载地址。
+
+测试版位于 `api19-latest` 预发布 Release，不属于 GitHub 的 Latest 正式版。API19 测试包默认使用测试更新通道，正式包默认使用正式更新通道；安装后可以在设置中切换。测试包只用于验证新改动，可能存在未修复的问题。
+
+## API19 版本
+
+- API19 构建目标为 Android 4.4（KitKat），使用 `minSdk=19` 和 `armeabi-v7a`。
+- 正式版本示例：`v0.1.29-api19`。
+- 正式 APK：`blbl-android-0.1.29-api19-release.apk`。
+- 测试滚动 APK：`api19-latest` Release 中的 `blbl-api19-kitkat-latest.apk`。
+- API19 正式 APK 和测试 APK 都必须使用仓库配置的正式签名证书；未签名 APK 不适合安装到 Android 4.4 设备。
 
 ## 构建
 
-环境要求：JDK 17，Android SDK（compileSdk 36）。
+环境要求：JDK 17、Android SDK、Android Build Tools。项目优先使用 GitHub Actions 构建；API19 版本不要在本地使用旧版或非项目配置的 Gradle 环境强行构建。
 
-调试包：
+常用任务：
 
-```
-./gradlew assembleDebug
-```
-
-发布包（已开启 R8 混淆 + 资源压缩）：
-
-```
-./gradlew assembleRelease
+```bash
+./gradlew :app:test
+./gradlew :app:assembleKitkatRelease
 ```
 
-可选版本参数（本地或 CI）：
+正式 API19 发布由 `.github/workflows/android-api19-release.yml` 手动触发，并执行签名、包名、`minSdk`、ABI 和遥控网页资源检查。
 
-```
-./gradlew assembleRelease -PversionName=0.1.1 -PversionCode=2
-```
+## 网页遥控器
 
-## API19 版本与更新
+电视主界面顶部的遥控器入口会在局域网启动固定端口 `18080` 的网页服务。扫描二维码后，手机浏览器可以发送方向键、播放、音量和文字输入命令。二维码 URL 带有随机令牌；只应在可信的家庭或测试网络中使用，并在使用结束后停止服务。
 
-- `Android API19 Build` 默认从 `CHANGELOG.md` 第一条 `x.y.z` 版本生成测试版本名 `x.y.z-api19-test.<构建号>-<提交短哈希>-kitkat`；`versionCode` 按语义版本基数乘 1,000 再加测试构建号递增。
-- API19 更新检查读取 `MTGA-Legacy/blbl` 的 `mtga-api19-main/CHANGELOG.md`。
-- `Android API19 Release` 手动输入基础版本（例如 `0.1.30`），发布 tag `v0.1.30-api19`，并附带 `blbl-android-0.1.30-api19-release.apk`；应用正式更新按这个版本化 Release 下载。
-- API19 Build 和 API19 Release 都必须配置签名 Secrets，且签名证书必须与设备上已安装的 APK 一致；工作流会拒绝发布未签名 APK。未签名 APK 在 Android 4.4 上会显示“软件包似乎无效”。
-- API19 测试构建从 `api19-latest` 预发布下载 APK 和测试清单，安装包默认使用测试通道；测试清单带有构建号、提交短哈希和递增 `versionCode`，用于可靠检测滚动更新。API19 正式 Release 默认使用正式通道。设置中的“更新通道”可以在两者之间切换。
-- API19 Release 同时更新公开预发布测试构建 `api19-latest` 下的 `blbl-api19-kitkat-latest.apk`，不会标记为仓库 Latest；正式更新只使用 `vX.Y.Z-api19` 版本化 Release。`Android API19 Build` 的同名资产用于持续构建预览，普通 Actions artifact 仍用于构建归档，下载可能需要登录 GitHub。
+## 开发者工具
 
-## GitHub Actions
+开发者遥控器和配套 CLI 用于读取当前页面、焦点、播放器状态、事件和日志，并执行可控的自动化回归步骤。它们只允许固定的诊断动作，不提供任意代码执行或 Shell 访问。
 
-仓库包含两套手动触发的工作流：
+调试输出可能包含页面状态、网络错误和视频标识。分享日志前请检查并删除账号信息、Cookie、二维码令牌和私人内容。
 
-- Android Debug：手动输入 `version_name`
-- Android Release：同上，额外需要签名 Secrets
+## 技术栈
 
-需要在仓库 Secrets 中配置：
+- Kotlin、AndroidX、ViewBinding
+- Media3、IjkPlayer、OkHttp
+- Protobuf-lite、Material Components、RecyclerView、ViewPager2
+- Conscrypt（API19 TLS 兼容）
 
-- `RELEASE_KEYSTORE_BASE64`
-- `RELEASE_STORE_PASSWORD`
-- `RELEASE_KEY_ALIAS`
-- `RELEASE_KEY_PASSWORD`
+## 项目来源与第三方组件
 
-## 感谢
+本项目是在既有开源代码和第三方组件基础上维护的独立分支。来源、致谢和授权边界见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
-- https://github.com/SocialSisterYi/bilibili-API-collect B站API收集整理
-- https://github.com/xiaye13579/BBLL 优秀的页面设计和操作逻辑，本项目绝大部分页面和操作逻辑都是抄袭BBLL🥰
-- https://github.com/bggRGjQaUbCoE/PiliPlus 部分关键功能参考了Piliplus的逻辑
-- https://github.com/debugly/ijkplayer 感谢debugly大佬移植的ijkplayer
-- 开源第三方B站客户端
-- 群友们的详细测试与反馈
+仓库当前没有发现上游项目对整仓库作出的统一许可证声明。因此，仓库根目录的 [`LICENSE-MTGA-ORIGINAL.md`](LICENSE-MTGA-ORIGINAL.md) 只授予 MTGA-Legacy 明确标注的原创贡献，不把上游代码或第三方组件自动重新授权为 MIT。
 
 ## 免责声明
 
-> 不得利用本项目进行任何非法活动。 不得干扰B站的正常运营。 不得传播恶意软件或病毒。 此外，为降低法律风险
+1. NexaView 是非官方第三方客户端，与相关视频平台、其运营方和账号体系没有隶属关系。
+2. 网络接口、登录流程、视频地址和平台规则由第三方服务决定，可能随时变化；项目不保证所有功能持续可用。
+3. 用户应遵守所在地法律、平台服务条款和内容版权要求，不得利用本项目进行违法活动、攻击服务或传播恶意软件。
+4. 不保证所有设备、Android 版本、网络环境、视频内容或播放器内核都能正常工作；API19 版本尤其依赖设备厂商的旧系统和硬件能力。
+5. 测试版只用于测试和问题复现，不代表稳定性，也不应作为生产环境的唯一软件。
+6. 用户应自行保管账号、Cookie、二维码登录信息和遥控器令牌，不要在公开网络或不可信设备上分享。
+7. 使用本项目产生的任何账号、数据、网络流量、设备损坏或其他后果由使用者自行承担。
 
-1. 🚫禁止在官方平台（b站）及官方账号区域（如b站微博评论区）宣传本项目
-2. 🚫禁止在微信公众号平台宣传本项目
-3. 🚫禁止利用本项目牟利，本项目无任何盈利行为，第三方盈利与本项目无关
+## 反馈问题
 
-代码都是codex写的，如有问题请联系https://openai.com/ 😤
+提交问题时，请尽量附上：NexaView 版本、Android 版本、设备型号、网络环境、复现步骤和脱敏后的日志。不要上传 Cookie、登录二维码或完整的个人账号信息。

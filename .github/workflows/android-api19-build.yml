@@ -181,14 +181,14 @@ jobs:
 
           if gh release view "$release_tag" >/dev/null 2>&1; then
             gh release edit "$release_tag" \
-              --title "Blbl API19 测试构建" \
+              --title "NexaView API19 测试构建" \
               --notes "由 mtga-api19-main 的 GitHub Actions 自动更新。这是测试版滚动构建，不属于正式版本。" \
               --target "$GITHUB_SHA" \
               --prerelease \
               --latest=false
           else
             gh release create "$release_tag" \
-              --title "Blbl API19 测试构建" \
+              --title "NexaView API19 测试构建" \
               --notes "由 mtga-api19-main 的 GitHub Actions 自动更新。这是测试版滚动构建，不属于正式版本。" \
               --prerelease \
               --latest=false \

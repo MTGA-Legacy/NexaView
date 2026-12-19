@@ -121,7 +121,7 @@ class QrLoginActivity : BaseActivity() {
                 binding.tvDebug.text = "key=${qrcodeKey.take(6)} size=$qrSizePx"
                 val bmp = withContext(Dispatchers.Default) { makeQr(url, qrSizePx) }
                 binding.ivQr.setImageBitmap(bmp)
-                binding.tvStatus.text = "请使用哔哩哔哩 App 扫码并确认登录"
+                binding.tvStatus.text = "请使用官方移动端扫码并确认登录"
                 pollJob = poll(qrcodeKey)
             } catch (t: Throwable) {
                 AppLog.e("QrLogin", "generate failed", t)

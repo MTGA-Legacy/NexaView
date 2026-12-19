@@ -68,7 +68,7 @@ jobs:
       - name: Mark API19 app label
         run: |
           set -euo pipefail
-          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">Blbl-api19</string>|' app/src/main/res/values/strings.xml
+          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">NexaView API19</string>|' app/src/main/res/values/strings.xml
       - name: Decode keystore
         run: |
           mkdir -p keystore
@@ -254,14 +254,14 @@ jobs:
             > "$ROLLING_MANIFEST"
           if gh release view "$ROLLING_TAG" >/dev/null 2>&1; then
             gh release edit "$ROLLING_TAG" \
-              --title "Blbl API19 测试构建" \
+              --title "NexaView API19 测试构建" \
               --notes "由 API19 Release 工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
               --target "$BUILD_SHA" \
               --prerelease \
               --latest=false
           else
             gh release create "$ROLLING_TAG" \
-              --title "Blbl API19 测试构建" \
+              --title "NexaView API19 测试构建" \
               --notes "由 API19 Release 工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
               --prerelease \
               --latest=false \

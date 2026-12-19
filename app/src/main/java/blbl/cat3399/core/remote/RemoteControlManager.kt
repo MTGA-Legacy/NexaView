@@ -404,7 +404,7 @@ class RemoteControlManager(
                 application.assets.open(REMOTE_HTML_ASSET).bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
             }.getOrElse {
                 AppLog.w(TAG, "failed to load remote web page", it)
-                "<html><body><h1>Blbl 遥控器</h1><p>网页资源加载失败</p></body></html>"
+                "<html><body><h1>NexaView Remote</h1><p>网页资源加载失败</p></body></html>"
             }
         return template.replace("__REMOTE_TOKEN__", token)
     }

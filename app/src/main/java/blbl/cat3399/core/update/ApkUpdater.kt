@@ -51,11 +51,11 @@ object ApkUpdater {
     // This is a prerelease test build. Keep its explicit tag and asset name in sync with the
     // API19 release workflows; formal updates use versioned vX.Y.Z-api19 releases below.
     private const val API19_ROLLING_APK_URL =
-        "https://github.com/MTGA-Legacy/blbl/releases/download/api19-latest/blbl-api19-kitkat-latest.apk"
+        "https://github.com/MTGA-Legacy/NexaView/releases/download/api19-latest/blbl-api19-kitkat-latest.apk"
     private const val API19_TEST_MANIFEST_URL =
-        "https://github.com/MTGA-Legacy/blbl/releases/download/api19-latest/blbl-api19-kitkat-latest.json"
+        "https://github.com/MTGA-Legacy/NexaView/releases/download/api19-latest/blbl-api19-kitkat-latest.json"
     private const val CHANGELOG_URL = "https://cat3399.top/blbl/CHANGELOG.md"
-    private const val API19_CHANGELOG_URL = "https://raw.githubusercontent.com/MTGA-Legacy/blbl/mtga-api19-main/CHANGELOG.md"
+    private const val API19_CHANGELOG_URL = "https://raw.githubusercontent.com/MTGA-Legacy/NexaView/mtga-api19-main/CHANGELOG.md"
     val TEST_APK_URL: String
         get() = if (isApi19Flavor) API19_ROLLING_APK_URL else if (BuildConfig.DEBUG) DEBUG_APK_URL else RELEASE_APK_URL
     val TEST_CHANGELOG_URL: String
@@ -286,7 +286,7 @@ object ApkUpdater {
                 .removeSuffix("-kitkat")
                 .removeSuffix("-api19")
         return if (isApi19Flavor) {
-            "https://github.com/MTGA-Legacy/blbl/releases/download/v$cleanVersion-api19/blbl-android-$cleanVersion-api19-release.apk"
+            "https://github.com/MTGA-Legacy/NexaView/releases/download/v$cleanVersion-api19/blbl-android-$cleanVersion-api19-release.apk"
         } else {
             val buildChannel = if (BuildConfig.DEBUG) "debug" else "release"
             "https://cat3399.top/blbl/blbl-$cleanVersion-$buildChannel.apk"

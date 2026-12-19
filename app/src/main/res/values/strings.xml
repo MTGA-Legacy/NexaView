@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Blbl</string>
+    <string name="app_name">NexaView</string>
     <string name="badge_charging">充电</string>
     <string name="tab_recommend">推荐</string>
     <string name="tab_bangumi">番剧</string>
@@ -17,7 +17,7 @@
     <string name="sidebar_login">登录</string>
     <string name="remote_control">手机遥控器</string>
     <string name="remote_control_short">遥控</string>
-    <string name="remote_control_title">手机遥控器</string>
+    <string name="remote_control_title">NexaView 手机遥控器</string>
     <string name="remote_control_stop">停止服务</string>
     <string name="remote_control_close">关闭</string>
     <string name="remote_control_start_failed">无法启动遥控服务，请确认端口 18080 未被占用。</string>
