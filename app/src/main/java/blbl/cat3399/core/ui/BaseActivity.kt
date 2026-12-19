@@ -11,6 +11,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.Checkable
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.appcompat.app.AppCompatActivity
@@ -149,42 +150,126 @@ open class BaseActivity : AppCompatActivity(), RemoteCommandHost, RemoteDebugHos
             .put("active", true)
             .put("activity", javaClass.name)
             .put("focused_id", focused?.let(::debugResourceName) ?: org.json.JSONObject.NULL)
-            .put("tree", debugViewNode(root, depth = 0, budget = intArrayOf(600)))
+            .put("node_id_format", "slash-separated child indexes, root is 0")
+            .put("tree", debugViewNode(root, nodeId = "0", depth = 0, budget = intArrayOf(2000)))
     }
 
-    private fun debugViewNode(view: View, depth: Int, budget: IntArray): org.json.JSONObject {
+    override fun remoteDebugNode(nodeId: String): org.json.JSONObject {
+        val view = findDebugView(nodeId)
+            ?: return org.json.JSONObject().put("ok", false).put("error", "node not found").put("node_id", nodeId)
+        return org.json.JSONObject()
+            .put("ok", true)
+            .put("activity", javaClass.name)
+            .put("node", debugViewNode(view, nodeId, depth = 0, budget = intArrayOf(200)))
+    }
+
+    override fun remoteDebugNodeAction(nodeId: String, action: String, value: String?): org.json.JSONObject {
+        val view = findDebugView(nodeId)
+            ?: return org.json.JSONObject().put("ok", false).put("error", "node not found").put("node_id", nodeId)
+        val normalized = action.trim().lowercase(java.util.Locale.US)
+        val result = org.json.JSONObject().put("node_id", nodeId).put("action", normalized)
+        val ok = runCatching {
+            when (normalized) {
+                "focus" -> view.isShown && view.isFocusable && view.requestFocus()
+                "click" -> view.isShown && view.isEnabled && view.performClick()
+                "long_click" -> view.isShown && view.isEnabled && view.performLongClick()
+                "toggle" -> view.isShown && view.isEnabled && view is Checkable && view.performClick()
+                "set_text" -> {
+                    val editText = view as? EditText ?: return@runCatching false
+                    if (!view.isShown || !view.isEnabled || value == null) return@runCatching false
+                    editText.setText(value)
+                    editText.setSelection(editText.text?.length ?: 0)
+                    true
+                }
+                "clear_text" -> {
+                    val editText = view as? EditText ?: return@runCatching false
+                    if (!view.isShown || !view.isEnabled) return@runCatching false
+                    editText.setText("")
+                    true
+                }
+                "scroll_forward", "scroll_backward" -> {
+                    if (!view.isShown) return@runCatching false
+                    val direction = if (normalized == "scroll_forward") 1 else -1
+                    if (!view.canScrollVertically(direction)) return@runCatching false
+                    val distance = (view.height * 0.75f).toInt().coerceAtLeast(1)
+                    view.scrollBy(0, direction * distance)
+                    true
+                }
+                else -> false
+            }
+        }.getOrDefault(false)
+        result.put("ok", ok)
+        if (!ok) result.put("error", "action rejected by node state or unsupported action")
+        blbl.cat3399.core.remote.RemoteDebugEvents.record(
+            "debug.node_action",
+            org.json.JSONObject().put("node_id", nodeId).put("action", normalized).put("ok", ok),
+        )
+        return result
+    }
+
+    private fun debugViewNode(view: View, nodeId: String, depth: Int, budget: IntArray): org.json.JSONObject {
+        val location = IntArray(2)
+        runCatching { view.getLocationOnScreen(location) }
         val result = org.json.JSONObject()
+            .put("node_id", nodeId)
             .put("class", view.javaClass.name)
+            .put("class_name", view.javaClass.simpleName)
             .put("id", debugResourceName(view) ?: org.json.JSONObject.NULL)
+            .put("resource_id", if (view.id == View.NO_ID) org.json.JSONObject.NULL else view.id)
             .put("visibility", when (view.visibility) {
                 View.VISIBLE -> "visible"
                 View.INVISIBLE -> "invisible"
                 else -> "gone"
             })
+            .put("shown", view.isShown)
             .put("enabled", view.isEnabled)
             .put("focused", view.isFocused)
             .put("focusable", view.isFocusable)
             .put("clickable", view.isClickable)
+            .put("long_clickable", view.isLongClickable)
             .put("selected", view.isSelected)
             .put("x", view.left)
             .put("y", view.top)
             .put("width", view.width)
             .put("height", view.height)
+            .put("screen_x", location[0])
+            .put("screen_y", location[1])
+            .put("scrollable_vertical", view.canScrollVertically(1) || view.canScrollVertically(-1))
+            .put("scrollable_horizontal", view.canScrollHorizontally(1) || view.canScrollHorizontally(-1))
         if (view is TextView) {
             result.put("text", view.text?.toString()?.take(300) ?: "")
             result.put("hint", view.hint?.toString()?.take(160) ?: "")
+            result.put("input_type", view.inputType)
         }
-        view.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let { result.put("description", it.take(300)) }
+        if (view is Checkable) result.put("checked", view.isChecked)
+        view.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let {
+            result.put("description", it.take(300))
+            result.put("content_description", it.take(300))
+        }
         if (depth >= 12 || budget[0] <= 0) return result.put("truncated", true)
         if (view is ViewGroup) {
             val children = org.json.JSONArray()
             for (index in 0 until view.childCount) {
                 if (budget[0]-- <= 0) break
-                children.put(debugViewNode(view.getChildAt(index), depth + 1, budget))
+                children.put(debugViewNode(view.getChildAt(index), "$nodeId/$index", depth + 1, budget))
             }
+            result.put("child_count", view.childCount)
             result.put("children", children)
         }
         return result
+    }
+
+    private fun findDebugView(nodeId: String): View? {
+        val segments = nodeId.trim().split('/')
+        if (segments.isEmpty() || segments.first() != "0") return null
+        var current: View = window?.decorView ?: return null
+        for (segment in segments.drop(1)) {
+            val index = segment.toIntOrNull() ?: return null
+            val group = current as? ViewGroup ?: return null
+            if (index !in 0 until group.childCount) return null
+            current = group.getChildAt(index)
+        }
+        return current
     }
 
     private fun debugResourceName(view: View): String? {

@@ -231,6 +231,15 @@ class RemoteControlManager(
                 method == "GET" && path == "/api/debug/page" ->
                     respond(client, 200, "OK", debugPage().toString(), "application/json; charset=utf-8")
 
+                method == "GET" && path == "/api/debug/node" -> {
+                    val nodeId = params["id"] ?: params["node"] ?: ""
+                    if (nodeId.isBlank()) {
+                        respond(client, 400, "Bad Request", "missing node id")
+                    } else {
+                        respond(client, 200, "OK", debugNode(nodeId).toString(), "application/json; charset=utf-8")
+                    }
+                }
+
                 method == "GET" && path == "/api/debug/events" -> {
                     val after = params["after"]?.toLongOrNull() ?: 0L
                     val limit = params["limit"]?.toIntOrNull() ?: 100
@@ -266,6 +275,23 @@ class RemoteControlManager(
                         JSONObject().put("ok", ok).put("action", action).toString(),
                         "application/json; charset=utf-8",
                     )
+                }
+
+                method == "POST" && path == "/api/debug/node/action" -> {
+                    val nodeId = params["id"] ?: params["node"] ?: ""
+                    val action = params["action"]?.trim().orEmpty()
+                    if (nodeId.isBlank() || action.isBlank()) {
+                        respond(client, 400, "Bad Request", "missing node id or action")
+                    } else {
+                        val result = dispatchDebugNodeAction(nodeId, action, params["value"])
+                        respond(
+                            client,
+                            if (result.optBoolean("ok", false)) 200 else 409,
+                            if (result.optBoolean("ok", false)) "OK" else "Conflict",
+                            result.toString(),
+                            "application/json; charset=utf-8",
+                        )
+                    }
                 }
 
                 method == "POST" && path == "/api/command" -> {
@@ -411,6 +437,8 @@ class RemoteControlManager(
 
     private fun debugPage(): JSONObject = readDebug("page")
 
+    private fun debugNode(nodeId: String): JSONObject = readDebugNode(nodeId)
+
     private fun readDebug(kind: String): JSONObject {
         val activity = synchronized(lock) { resumedActivity }
         var result = JSONObject().put("ok", false).put("active", false)
@@ -432,6 +460,20 @@ class RemoteControlManager(
         return result
     }
 
+    private fun readDebugNode(nodeId: String): JSONObject {
+        val activity = synchronized(lock) { resumedActivity }
+        if (activity == null) return JSONObject().put("ok", false).put("error", "no resumed activity")
+        var result = JSONObject().put("ok", false).put("node_id", nodeId)
+        val completed = runOnActivity(activity) {
+            result =
+                (activity as? RemoteDebugHost)?.remoteDebugNode(nodeId)
+                    ?: JSONObject().put("ok", false).put("error", "activity has no debug host")
+            true
+        }
+        if (!completed) return JSONObject().put("ok", false).put("error", "activity unavailable").put("node_id", nodeId)
+        return result
+    }
+
     private fun dispatchDebugAction(action: String): Boolean {
         val activity = synchronized(lock) { resumedActivity }
         val ok =
@@ -442,6 +484,20 @@ class RemoteControlManager(
             }
         RemoteDebugEvents.record("debug.action", JSONObject().put("action", action).put("ok", ok))
         return ok
+    }
+
+    private fun dispatchDebugNodeAction(nodeId: String, action: String, value: String?): JSONObject {
+        val activity = synchronized(lock) { resumedActivity }
+        if (activity == null) return JSONObject().put("ok", false).put("error", "no resumed activity").put("node_id", nodeId)
+        var result = JSONObject().put("ok", false).put("node_id", nodeId).put("action", action)
+        val completed = runOnActivity(activity) {
+            result =
+                (activity as? RemoteDebugHost)?.remoteDebugNodeAction(nodeId, action, value)
+                    ?: JSONObject().put("ok", false).put("error", "activity has no debug host")
+            true
+        }
+        if (!completed) return JSONObject().put("ok", false).put("error", "activity unavailable").put("node_id", nodeId)
+        return result
     }
 
     private fun runOnActivity(activity: Activity, block: () -> Boolean): Boolean {

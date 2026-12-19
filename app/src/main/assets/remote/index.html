@@ -22,6 +22,9 @@
     .developer[hidden] { display: none; }
     .debug-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .debug-actions button { min-height: 46px; font-size: 15px; }
+    .node-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .node-actions input, .node-actions select { min-height: 46px; border: 1px solid #4a4e59; border-radius: 10px; background: #1c1e24; color: #fff; padding: 0 10px; font-size: 15px; }
+    .node-actions input { grid-column: 1 / -1; }
     pre { white-space: pre-wrap; word-break: break-word; background: #1c1e24; border-radius: 12px; padding: 12px; min-height: 90px; color: #d8dee9; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
     .hint { color: #aeb4c0; font-size: 13px; line-height: 1.45; }
   </style>
@@ -55,10 +58,22 @@
       <div class="debug-actions">
         <button type="button" id="debug-overview">读取页面状态</button>
         <button type="button" id="debug-focus">读取焦点路径</button>
+        <button type="button" id="debug-page">读取页面节点树</button>
         <button type="button" id="debug-player">读取播放器状态</button>
         <button type="button" id="debug-events">读取事件</button>
         <button type="button" id="debug-logs">读取日志</button>
         <button type="button" id="debug-smoke">运行基础测试</button>
+      </div>
+      <div class="node-actions">
+        <input id="node-id" autocomplete="off" placeholder="节点路径，例如 0/2/1" />
+        <select id="node-action">
+          <option value="focus">聚焦</option><option value="click">点击</option><option value="long_click">长按</option>
+          <option value="toggle">切换</option><option value="set_text">输入文字</option><option value="clear_text">清空文字</option>
+          <option value="scroll_forward">向下滚动</option><option value="scroll_backward">向上滚动</option>
+        </select>
+        <input id="node-value" autocomplete="off" placeholder="输入文字动作的值（可选）" />
+        <button type="button" id="debug-node-read">读取节点</button>
+        <button type="button" id="debug-node-action">执行节点动作</button>
       </div>
       <pre id="debug-output">点击上面的按钮读取调试信息</pre>
     </section>
@@ -128,10 +143,28 @@
     }
     document.getElementById('debug-overview').addEventListener('click', () => debugGet('/api/debug/overview?token=' + encodeURIComponent(token)));
     document.getElementById('debug-focus').addEventListener('click', () => debugGet('/api/debug/focus?token=' + encodeURIComponent(token)));
+    document.getElementById('debug-page').addEventListener('click', () => debugGet('/api/debug/page?token=' + encodeURIComponent(token)));
     document.getElementById('debug-player').addEventListener('click', () => debugGet('/api/debug/player?token=' + encodeURIComponent(token)));
     document.getElementById('debug-events').addEventListener('click', () => debugGet('/api/debug/events?after=' + lastEventId + '&token=' + encodeURIComponent(token)));
     document.getElementById('debug-logs').addEventListener('click', () => debugGet('/api/debug/logs?limit=120&token=' + encodeURIComponent(token)));
     document.getElementById('debug-smoke').addEventListener('click', debugSmoke);
+    async function debugNodeAction(readOnly) {
+      const nodeId = document.getElementById('node-id').value.trim();
+      const action = document.getElementById('node-action').value;
+      const value = document.getElementById('node-value').value;
+      if (!nodeId) { document.getElementById('debug-output').textContent = '请先填写节点路径'; return; }
+      const output = document.getElementById('debug-output');
+      try {
+        const query = 'id=' + encodeURIComponent(nodeId) + '&token=' + encodeURIComponent(token);
+        const request = readOnly
+          ? fetch('/api/debug/node?' + query)
+          : fetch('/api/debug/node/action?' + query + '&action=' + encodeURIComponent(action) + '&value=' + encodeURIComponent(value), { method: 'POST' });
+        const response = await request;
+        output.textContent = JSON.stringify(await response.json(), null, 2);
+      } catch (error) { output.textContent = String(error); }
+    }
+    document.getElementById('debug-node-read').addEventListener('click', () => debugNodeAction(true));
+    document.getElementById('debug-node-action').addEventListener('click', () => debugNodeAction(false));
   </script>
 </body>
 </html>
