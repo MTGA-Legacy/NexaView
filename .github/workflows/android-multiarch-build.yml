@@ -1,4 +1,4 @@
-name: Android Multi-ABI Commit Release
+name: NexaView Multi-ABI Commit Release
 
 on:
   push:
@@ -9,6 +9,12 @@ on:
         description: Base semantic version
         required: false
         default: ""
+      channel:
+        description: Release channel
+        required: false
+        type: choice
+        options: [test, formal]
+        default: test
 
 permissions:
   contents: write
@@ -57,6 +63,7 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
           GRADLE_TASK: ${{ matrix.gradle_task }}
           SUFFIX: ${{ matrix.suffix }}
         run: |
@@ -66,6 +73,8 @@ jobs:
           if [[ -z "$version" || "$version" == ci ]]; then version="$(sed -nE 's/^##[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CHANGELOG.md | head -n 1)"; fi
           version="${version#v}"
           [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]
+          channel="${INPUT_CHANNEL:-test}"
+          [[ "$channel" == test || "$channel" == formal ]]
           base_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
           # Use the commit's first-parent index so rerunning this workflow for
           # the same commit keeps the same APK version and Release tag.
@@ -73,8 +82,12 @@ jobs:
           [[ "$build_number" -gt 0 && "$build_number" -lt 1000 ]]
           version_code=$((base_code * 1000 + build_number))
           short_sha="${GITHUB_SHA:0:7}"
-          version_name="${version}-commit.${build_number}-${short_sha}"
-          ./gradlew ":app:$GRADLE_TASK" -PversionName="$version_name" -PversionCode="$version_code" -PupdateChannel=test
+          if [[ "$channel" == test ]]; then
+            version_name="${version}-commit.${build_number}-${short_sha}"
+          else
+            version_name="$version"
+          fi
+          ./gradlew ":app:$GRADLE_TASK" -PversionName="$version_name" -PversionCode="$version_code" -PupdateChannel="$channel"
           apk="$(find app/build/outputs/apk -type f -name '*.apk' | sort | tail -n 1)"
           test -s "$apk"
           mkdir -p "$RUNNER_TEMP/nexaview"
@@ -123,27 +136,53 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
         run: |
           set -euo pipefail
           version="${INPUT_VERSION_NAME:-}"
           if [[ -z "$version" || "$version" == ci ]]; then version="$(curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/CHANGELOG.md" | sed -nE 's/^##[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1)"; fi
           version="${version#v}"
           [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]
+          channel="${INPUT_CHANNEL:-test}"
+          [[ "$channel" == test || "$channel" == formal ]]
           base_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
           build_number="$(git rev-list --count --first-parent "$GITHUB_SHA")"
           [[ "$build_number" -gt 0 && "$build_number" -lt 1000 ]]
           version_code=$((base_code * 1000 + build_number))
           short_sha="${GITHUB_SHA:0:7}"
-          version_name="${version}-commit.${build_number}-${short_sha}"
+          if [[ "$channel" == test ]]; then
+            version_name="${version}-commit.${build_number}-${short_sha}"
+            release_tag="commit-$short_sha"
+          else
+            version_name="$version"
+            release_tag="v$version"
+          fi
           # The tag is derived only from the commit, so one commit has one Release
           # even when Actions is rerun.
-          release_tag="commit-$short_sha"
           manifest="$RUNNER_TEMP/NexaView-update.json"
           arm32="$(find publish -type f -name '*-arm32-api19.apk' | head -n 1)"
           arm64="$(find publish -type f -name '*-arm64.apk' | head -n 1)"
           all_apk="$(find publish -type f -name '*-all.apk' | head -n 1)"
           test -s "$arm32" && test -s "$arm64" && test -s "$all_apk"
           base_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$release_tag"
-          jq -n --arg channel test --arg version_name "$version_name" --argjson version_code "$version_code" --argjson build_number "$build_number" --arg commit "$GITHUB_SHA" --arg changelog "提交 $short_sha 的测试构建" --arg arm32_url "$base_url/$(basename "$arm32")" --arg arm64_url "$base_url/$(basename "$arm64")" --arg all_url "$base_url/$(basename "$all_apk")" '{channel:$channel,version_name:$version_name,version_code:$version_code,build_number:$build_number,commit:$commit,changelog:$changelog,assets:{arm32:{architecture:"arm32",abi:"armeabi-v7a",min_sdk:19,apk_url:$arm32_url},arm64:{architecture:"arm64",abi:"arm64-v8a",min_sdk:24,apk_url:$arm64_url},all:{architecture:"all",abi:"armeabi-v7a,arm64-v8a",min_sdk:24,apk_url:$all_url}}}' > "$manifest"
-          gh release create "$release_tag" --title "NexaView $version_name" --notes "同一提交的 ARM32、ARM64 和 Android 7+ 通用测试构建。" --prerelease --latest=false --target "$GITHUB_SHA" || true
+          changelog="提交 $short_sha 的 ${channel} 构建"
+          jq -n --arg channel "$channel" --arg version_name "$version_name" --argjson version_code "$version_code" --argjson build_number "$build_number" --arg commit "$GITHUB_SHA" --arg changelog "$changelog" --arg arm32_url "$base_url/$(basename "$arm32")" --arg arm64_url "$base_url/$(basename "$arm64")" --arg all_url "$base_url/$(basename "$all_apk")" '{channel:$channel,version_name:$version_name,version_code:$version_code,build_number:$build_number,commit:$commit,changelog:$changelog,assets:{arm32:{architecture:"arm32",abi:"armeabi-v7a",min_sdk:19,apk_url:$arm32_url},arm64:{architecture:"arm64",abi:"arm64-v8a",min_sdk:24,apk_url:$arm64_url},all:{architecture:"all",abi:"armeabi-v7a,arm64-v8a",min_sdk:24,apk_url:$all_url}}}' > "$manifest"
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            echo "Release $release_tag already exists; updating its assets."
+          else
+            release_args=(
+              --title "NexaView $version_name" \
+              --notes "同一提交的 ARM32（Android 4.4+）、ARM64（Android 7+）和通用版（Android 7+）${channel}构建。" \
+              --target "$GITHUB_SHA"
+            )
+            if [[ "$channel" == test ]]; then
+              # The rolling test channel is the public GitHub Latest release.
+              release_args+=(--prerelease --latest)
+            else
+              # Formal releases remain selectable by tag and do not replace the
+              # rolling test release shown by the repository's Latest link.
+              release_args+=(--latest=false)
+            fi
+            gh release create "$release_tag" "${release_args[@]}"
+          fi
           gh release upload "$release_tag" "$arm32" "$arm64" "$all_apk" "$manifest" --clobber

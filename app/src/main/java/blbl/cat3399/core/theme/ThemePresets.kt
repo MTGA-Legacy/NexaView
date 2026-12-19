@@ -60,14 +60,18 @@ object ThemePresets {
     fun resolveAppearanceMode(context: Context): String {
         val configured = AppPrefs.normalizeAppearanceMode(runCatching { BiliClient.prefs.appearanceMode }.getOrNull())
         if (configured != AppPrefs.APPEARANCE_MODE_AUTO) return configured
-        val mask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        if (mask == Configuration.UI_MODE_NIGHT_YES) return AppPrefs.APPEARANCE_MODE_DARK
-        if (mask == Configuration.UI_MODE_NIGHT_NO) return AppPrefs.APPEARANCE_MODE_LIGHT
-        if (Build.VERSION.SDK_INT >= 8) {
-            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-            return if (hour in 6..17) AppPrefs.APPEARANCE_MODE_LIGHT else AppPrefs.APPEARANCE_MODE_DARK
+        // Android TV boxes and API19 devices often report UI_MODE_NIGHT_NO even
+        // though they have no system appearance switch. Only trust the system
+        // night flag on Android 10+, where it is an actual user setting.
+        if (Build.VERSION.SDK_INT >= 29) {
+            val mask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            if (mask == Configuration.UI_MODE_NIGHT_YES) return AppPrefs.APPEARANCE_MODE_DARK
+            if (mask == Configuration.UI_MODE_NIGHT_NO) return AppPrefs.APPEARANCE_MODE_LIGHT
         }
-        return AppPrefs.APPEARANCE_MODE_DARK
+        // Keep auto mode useful on legacy TVs: use the device timezone and a
+        // predictable daytime window when no system setting is available.
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        return if (hour in 6..17) AppPrefs.APPEARANCE_MODE_LIGHT else AppPrefs.APPEARANCE_MODE_DARK
     }
 
     private fun Context.findActivity(): Activity? {

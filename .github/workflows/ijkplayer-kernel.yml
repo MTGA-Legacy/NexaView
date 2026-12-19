@@ -32,8 +32,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
-            echo "Kernel publishing is only allowed from the main branch; got ${GITHUB_REF}." >&2
+          if [[ "$GITHUB_REF" != "refs/heads/mtga-api19-main" ]]; then
+            echo "Kernel publishing is only allowed from mtga-api19-main; got ${GITHUB_REF}." >&2
             exit 1
           fi
 
