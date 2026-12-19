@@ -12,13 +12,16 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.appcompat.app.AppCompatActivity
 import blbl.cat3399.core.log.AppLog
+import blbl.cat3399.BuildConfig
+import blbl.cat3399.core.remote.RemoteDebugHost
+import blbl.cat3399.core.util.DeviceAbi
 import blbl.cat3399.core.remote.RemoteCommandHost
 import blbl.cat3399.core.remote.RemoteKeyDispatchContext
 import blbl.cat3399.core.remote.RemoteControlManager
 import blbl.cat3399.core.theme.ThemePresets
 import blbl.cat3399.ui.MainActivity
 
-open class BaseActivity : AppCompatActivity(), RemoteCommandHost {
+open class BaseActivity : AppCompatActivity(), RemoteCommandHost, RemoteDebugHost {
     private var createdUiScaleFactor: Float? = null
     private var pendingUiScaleRecreate: Boolean = false
     protected var restoredState: Bundle? = null
@@ -85,6 +88,65 @@ open class BaseActivity : AppCompatActivity(), RemoteCommandHost {
                 .putExtra(RemoteControlManager.EXTRA_HOME_REQUEST, true),
         )
         return true
+    }
+
+    override fun remoteDebugOverview(): org.json.JSONObject {
+        return org.json.JSONObject()
+            .put("app", "NexaView")
+            .put("version_name", BuildConfig.VERSION_NAME)
+            .put("version_code", BuildConfig.VERSION_CODE)
+            .put("build_type", BuildConfig.BUILD_TYPE)
+            .put("flavor", BuildConfig.FLAVOR)
+            .put("sdk", android.os.Build.VERSION.SDK_INT)
+            .put("device", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+            .put("abi", DeviceAbi.getSupportedAbis().joinToString(","))
+            .put("activity", javaClass.name)
+            .put("resumed", !isFinishing && !isDestroyed)
+    }
+
+    override fun remoteDebugFocus(): org.json.JSONObject {
+        val focused = currentFocus
+        val path = org.json.JSONArray()
+        var current: android.view.View? = focused
+        while (current != null) {
+            path.put(
+                org.json.JSONObject()
+                    .put("class", current.javaClass.name)
+                    .put("id", resourceName(current.id))
+                    .put("visible", current.visibility == android.view.View.VISIBLE)
+                    .put("enabled", current.isEnabled),
+            )
+            current = current.parent as? android.view.View
+        }
+        return org.json.JSONObject()
+            .put("has_focus", focused != null)
+            .put("path", path)
+    }
+
+    override fun remoteDebugPlayer(): org.json.JSONObject {
+        return org.json.JSONObject()
+            .put("active", false)
+            .put("activity", javaClass.name)
+    }
+
+    override fun remoteDebugAction(action: String): Boolean {
+        return when (action.trim().lowercase(java.util.Locale.US)) {
+            "home" -> handleRemoteHome()
+            "back" -> handleRemoteKey(KeyEvent.KEYCODE_BACK)
+            "refresh" -> handleRemoteKey(KeyEvent.KEYCODE_REFRESH)
+            "up" -> handleRemoteKey(KeyEvent.KEYCODE_DPAD_UP)
+            "down" -> handleRemoteKey(KeyEvent.KEYCODE_DPAD_DOWN)
+            "left" -> handleRemoteKey(KeyEvent.KEYCODE_DPAD_LEFT)
+            "right" -> handleRemoteKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+            "ok", "enter" -> handleRemoteKey(KeyEvent.KEYCODE_DPAD_CENTER)
+            "diagnostic_ping" -> true
+            else -> false
+        }
+    }
+
+    private fun resourceName(id: Int): String? {
+        if (id == android.view.View.NO_ID) return null
+        return runCatching { resources.getResourceEntryName(id) }.getOrNull()
     }
 
     private fun sanitizeSavedInstanceState(savedInstanceState: Bundle?): Bundle? {

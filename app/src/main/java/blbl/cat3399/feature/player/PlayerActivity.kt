@@ -119,6 +119,18 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 class PlayerActivity : BaseActivity() {
+    override fun remoteDebugPlayer(): JSONObject {
+        val engine = player
+        return JSONObject()
+            .put("active", engine != null)
+            .put("engine", engine?.kind?.prefValue ?: JSONObject.NULL)
+            .put("is_playing", engine?.isPlaying == true)
+            .put("play_when_ready", engine?.playWhenReady == true)
+            .put("playback_state", engine?.playbackState ?: -1)
+            .put("position_ms", engine?.currentPosition ?: 0L)
+            .put("duration_ms", engine?.duration ?: 0L)
+    }
+
     private data class ViewPaddingState(
         val left: Int,
         val top: Int,
