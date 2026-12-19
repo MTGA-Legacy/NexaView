@@ -15,12 +15,13 @@ NexaView 与任何视频平台官方没有隶属、授权或代表关系。项�
 
 ## 下载与更新
 
-正式版请从 [Releases](https://github.com/MTGA-Legacy/NexaView/releases) 下载带版本号的 Release。正式版按架构使用以下标签和文件名：
+每个提交只创建一个 Release，Release 内同时包含三个 APK。请从 [Releases](https://github.com/MTGA-Legacy/NexaView/releases) 下载对应文件：
 
-- ARM32：标签 `vX.Y.Z-arm32`，文件 `NexaView-arm32-X.Y.Z-release.apk`
-- ARM64：标签 `vX.Y.Z-arm64`，文件 `NexaView-arm64-X.Y.Z-release.apk`
+- ARM32：`NexaView-...-arm32-api19.apk`，Android 4.4+，`armeabi-v7a`
+- ARM64：`NexaView-...-arm64.apk`，Android 7.0+，`arm64-v8a`
+- 通用版：`NexaView-...-all.apk`，Android 7.0+，同时包含 `armeabi-v7a` 与 `arm64-v8a`
 
-测试版位于架构对应的预发布 Release：`arm32-latest` 或 `arm64-latest`。测试版不会被 GitHub 的正式 Latest 取代，应用内的测试通道会读取同架构的测试清单。正式通道只检查正式版；测试通道可以在设置中切换回正式版。
+推送构建产生的 Release 标记为预发布测试版。应用会读取同一个 Release 中的更新清单，并按当前构建选择 ARM32、ARM64 或通用 APK。
 
 同一架构的后续版本使用相同的应用标识和签名，可以直接覆盖更新。旧版包名不同，首次迁移需要卸载重装。
 
@@ -32,8 +33,9 @@ NexaView 与任何视频平台官方没有隶属、授权或代表关系。项�
 | --- | --- | --- | --- |
 | ARM32 | 4.4+（API 19） | `armeabi-v7a` | `./gradlew :app:assembleArm32Release` |
 | ARM64 | 7.0+（API 24） | `arm64-v8a` | `./gradlew :app:assembleArm64Release` |
+| 通用版 | 7.0+（API 24） | `armeabi-v7a` + `arm64-v8a` | `./gradlew :app:assembleAllRelease` |
 
-ARM32 使用 OkHttp 3.12、Conscrypt 和兼容播放器；ARM64 使用 OkHttp 4、较新的 Media3 和 ARM64 播放器依赖。每个 APK 只包含对应 ABI 的 native 运行库。正式构建优先使用 GitHub Actions，工作流会检查包名、最低系统版本、ABI、签名和网页遥控资源。
+ARM32 使用 OkHttp 3.12、Conscrypt 和兼容播放器；ARM64 与通用版使用 OkHttp 4 和较新的 Media3。三个 APK 使用同一个 applicationId `com.mtga.legacy.nexaview` 和应用名 `NexaView`；工作流会检查包名、最低系统版本、ABI 和签名。
 
 ## 网页遥控器和开发者工具
 

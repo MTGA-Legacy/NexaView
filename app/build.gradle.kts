@@ -92,7 +92,18 @@ android {
                 abiFilters += "arm64-v8a"
             }
         }
+        create("all") {
+            dimension = "api"
+            // Universal Android 7+ package: bundle both supported ARM ABIs.
+            minSdk = 24
+            ndk {
+                abiFilters += setOf("armeabi-v7a", "arm64-v8a")
+            }
+        }
     }
+
+    // The universal flavor uses the modern OkHttp/Media3 implementation from arm64.
+    sourceSets.getByName("all").java.srcDirs("src/arm64/java")
 
     buildFeatures {
         buildConfig = true
@@ -139,6 +150,13 @@ android {
                     "**/x86/**",
                     "**/x86_64/**",
                 ))
+                variant.packaging.jniLibs.pickFirsts.add("**/arm64-v8a/libijkplayer.so")
+            } else if (variant.flavorName == "all") {
+                variant.packaging.jniLibs.excludes.set(setOf(
+                    "**/x86/**",
+                    "**/x86_64/**",
+                ))
+                variant.packaging.jniLibs.pickFirsts.add("**/armeabi-v7a/libijkplayer.so")
                 variant.packaging.jniLibs.pickFirsts.add("**/arm64-v8a/libijkplayer.so")
             }
         }
@@ -190,6 +208,7 @@ dependencies {
 
     "arm32Implementation"("com.squareup.okhttp3:okhttp:3.12.13")
     "arm64Implementation"("com.squareup.okhttp3:okhttp:4.12.0")
+    "allImplementation"("com.squareup.okhttp3:okhttp:4.12.0")
 
     "arm32Implementation"("androidx.media3:media3-exoplayer:1.4.1")
     "arm32Implementation"("androidx.media3:media3-exoplayer-dash:1.4.1")
@@ -203,6 +222,13 @@ dependencies {
     "arm64Implementation"("androidx.media3:media3-ui:1.8.0")
     "arm64Implementation"("androidx.media3:media3-datasource:1.8.0")
     "arm64Implementation"("androidx.media3:media3-datasource-okhttp:1.8.0")
+
+    "allImplementation"("androidx.media3:media3-exoplayer:1.8.0")
+    "allImplementation"("androidx.media3:media3-exoplayer-dash:1.8.0")
+    "allImplementation"("androidx.media3:media3-exoplayer-hls:1.8.0")
+    "allImplementation"("androidx.media3:media3-ui:1.8.0")
+    "allImplementation"("androidx.media3:media3-datasource:1.8.0")
+    "allImplementation"("androidx.media3:media3-datasource-okhttp:1.8.0")
 
     implementation("com.google.protobuf:protobuf-javalite:3.25.5")
     implementation("io.grpc:grpc-okhttp:1.72.0")

@@ -23,6 +23,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -46,29 +47,12 @@ object ApkUpdater {
         }
     }
 
-    private const val DEBUG_APK_URL = "https://github.com/MTGA-Legacy/NexaView/releases/latest/download/NexaView-latest.apk"
-    private const val RELEASE_APK_URL = "https://github.com/MTGA-Legacy/NexaView/releases/latest/download/NexaView-latest.apk"
-    // Each architecture has its own rolling test release and manifest.
-    private const val ARM32_ROLLING_APK_URL =
-        "https://github.com/MTGA-Legacy/NexaView/releases/download/arm32-latest/NexaView-arm32-latest.apk"
-    private const val ARM32_TEST_MANIFEST_URL =
-        "https://github.com/MTGA-Legacy/NexaView/releases/download/arm32-latest/NexaView-arm32-latest.json"
-    private const val ARM64_ROLLING_APK_URL =
-        "https://github.com/MTGA-Legacy/NexaView/releases/download/arm64-latest/NexaView-arm64-latest.apk"
-    private const val ARM64_TEST_MANIFEST_URL =
-        "https://github.com/MTGA-Legacy/NexaView/releases/download/arm64-latest/NexaView-arm64-latest.json"
-    private const val CHANGELOG_URL = "https://raw.githubusercontent.com/MTGA-Legacy/NexaView/yangshipin-tv-api19/CHANGELOG.md"
-    private const val CHANGELOG_REPO_URL = "https://raw.githubusercontent.com/MTGA-Legacy/NexaView/yangshipin-tv-api19/CHANGELOG.md"
-
-    private val rollingApkUrl: String
-        get() = if (isArm32Flavor) ARM32_ROLLING_APK_URL else ARM64_ROLLING_APK_URL
-
-    private val testManifestUrl: String
-        get() = if (isArm32Flavor) ARM32_TEST_MANIFEST_URL else ARM64_TEST_MANIFEST_URL
-    val TEST_APK_URL: String
-        get() = if (BuildConfig.FLAVOR == "arm32" || BuildConfig.FLAVOR == "arm64") rollingApkUrl else if (BuildConfig.DEBUG) DEBUG_APK_URL else RELEASE_APK_URL
-    val TEST_CHANGELOG_URL: String
-        get() = if (BuildConfig.FLAVOR == "arm32" || BuildConfig.FLAVOR == "arm64") CHANGELOG_REPO_URL else CHANGELOG_URL
+    private const val RELEASES_API_URL = "https://api.github.com/repos/MTGA-Legacy/NexaView/releases?per_page=20"
+    private const val UPDATE_MANIFEST_ASSET = "NexaView-update.json"
+    // The commit release contains architecture-specific files. Keep this fallback
+    // versioned as well so a caller never downloads a non-existent generic asset.
+    val TEST_APK_URL: String get() = apkUrlFor(BuildConfig.VERSION_NAME, UpdateChannel.TEST)
+    val TEST_CHANGELOG_URL: String get() = RELEASES_API_URL
 
     private const val COOLDOWN_MS = 5_000L
 
@@ -154,7 +138,7 @@ object ApkUpdater {
             get() = changelog.ifBlank { "暂无更新日志" }
     }
 
-    fun supportsTestChannel(): Boolean = BuildConfig.FLAVOR == "arm32" || BuildConfig.FLAVOR == "arm64"
+    fun supportsTestChannel(): Boolean = BuildConfig.FLAVOR == "arm32" || BuildConfig.FLAVOR == "arm64" || BuildConfig.FLAVOR == "all"
 
     fun currentChannel(): UpdateChannel {
         if (!supportsTestChannel()) return UpdateChannel.FORMAL
@@ -181,8 +165,7 @@ object ApkUpdater {
                 ensureActive()
                 try {
                     return@withContext when (channel) {
-                        UpdateChannel.TEST -> fetchTestUpdateOnce()
-                        UpdateChannel.FORMAL -> fetchLatestUpdateOnce(if (supportsTestChannel()) CHANGELOG_REPO_URL else CHANGELOG_URL)
+                        UpdateChannel.TEST, UpdateChannel.FORMAL -> fetchReleaseUpdateOnce(channel)
                     }
                 } catch (t: Throwable) {
                     if (t is CancellationException) throw t
@@ -215,21 +198,41 @@ object ApkUpdater {
     }
 
     private fun fetchTestUpdateOnce(): RemoteUpdate {
-        val req =
-            Request.Builder()
-                // The rolling release reuses one asset name. A cache key prevents an
-                // older CDN response from hiding a newly published test manifest.
-                .url("$testManifestUrl?t=${System.currentTimeMillis()}")
-                .header("Cache-Control", "no-cache, no-store")
-                .header("Pragma", "no-cache")
-                .get()
-                .build()
-        val call = okHttp.newCall(req)
-        val res = call.execute()
-        res.use { r ->
-            check(r.isSuccessful) { "HTTP ${r.statusCode()} ${r.statusMessage()}" }
-            val body = r.bodyOrNull() ?: error("empty body")
-            return parseTestManifest(body.string())
+        return fetchReleaseUpdateOnce(UpdateChannel.TEST)
+    }
+
+    private fun fetchReleaseUpdateOnce(channel: UpdateChannel): RemoteUpdate {
+        val request = Request.Builder()
+            .url("$RELEASES_API_URL&t=${System.currentTimeMillis()}")
+            .header("Accept", "application/vnd.github+json")
+            .header("Cache-Control", "no-cache, no-store")
+            .get()
+            .build()
+        okHttp.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "HTTP ${response.statusCode()} ${response.statusMessage()}" }
+            val releases = JSONArray(response.bodyOrNull()?.string() ?: error("empty releases response"))
+            for (index in 0 until releases.length()) {
+                val release = releases.optJSONObject(index) ?: continue
+                if (release.optBoolean("draft", false)) continue
+                if (release.optBoolean("prerelease", false) != (channel == UpdateChannel.TEST)) continue
+                val assets = release.optJSONArray("assets") ?: continue
+                for (assetIndex in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(assetIndex) ?: continue
+                    if (asset.optString("name") != UPDATE_MANIFEST_ASSET) continue
+                    val manifestUrl = asset.optString("browser_download_url").trim()
+                    if (manifestUrl.isBlank()) continue
+                    val manifestRequest = Request.Builder()
+                        .url("$manifestUrl?t=${System.currentTimeMillis()}")
+                        .header("Cache-Control", "no-cache, no-store")
+                        .get()
+                        .build()
+                    okHttp.newCall(manifestRequest).execute().use { manifest ->
+                        check(manifest.isSuccessful) { "HTTP ${manifest.statusCode()} ${manifest.statusMessage()}" }
+                        return parseReleaseManifest(manifest.bodyOrNull()?.string() ?: error("empty update manifest"), channel)
+                    }
+                }
+            }
+            error("没有找到${channel.label} Release")
         }
     }
 
@@ -238,31 +241,29 @@ object ApkUpdater {
         return versions.first().copy(versions = versions)
     }
 
-    internal fun parseTestManifest(raw: String): RemoteUpdate {
+    internal fun parseTestManifest(raw: String): RemoteUpdate = parseReleaseManifest(raw, UpdateChannel.TEST)
+
+    internal fun parseReleaseManifest(raw: String, expectedChannel: UpdateChannel): RemoteUpdate {
         val json = JSONObject(raw)
-        check(json.optString("channel") == UpdateChannel.TEST.prefValue) { "测试更新清单通道无效" }
+        check(json.optString("channel") == expectedChannel.prefValue) { "更新清单通道无效" }
         val versionName = json.optString("version_name").trim()
-        check(parseVersion(versionName) != null) { "测试更新版本号无效" }
+        check(parseVersion(versionName) != null) { "更新版本号无效" }
         val versionCode = json.optLong("version_code", -1L).takeIf { it in 1..Int.MAX_VALUE }?.toInt()
         val buildNumber = json.optLong("build_number", -1L).takeIf { it in 1..Int.MAX_VALUE }?.toInt()
         val commit = json.optString("commit").trim().takeIf { it.isNotBlank() }
-        val architecture = json.optString("architecture").trim().takeIf { it.isNotBlank() }
-        val abi = json.optString("abi").trim().takeIf { it.isNotBlank() }
-        val minSdk = json.optLong("min_sdk", -1L).takeIf { it in 1..Int.MAX_VALUE }?.toInt()
-        if (architecture != null) check(architecture == BuildConfig.FLAVOR) { "测试更新架构不匹配" }
-        if (abi != null) {
-            val expectedAbi = if (isArm32Flavor) "armeabi-v7a" else "arm64-v8a"
-            check(abi == expectedAbi) { "测试更新 ABI 不匹配" }
-        }
-        if (minSdk != null) {
-            val expectedMinSdk = if (isArm32Flavor) 19 else 24
-            check(minSdk == expectedMinSdk) { "测试更新最低系统版本不匹配" }
-        }
-        val apkUrl = json.optString("apk_url").trim().takeIf { it.isNotBlank() } ?: rollingApkUrl
+        val variant = json.optJSONObject("assets")?.optJSONObject(BuildConfig.FLAVOR)
+            ?: error("更新清单缺少当前架构 APK")
+        val apkUrl = variant.optString("apk_url").trim().takeIf { it.isNotBlank() }
+            ?: error("更新清单缺少 APK 地址")
+        val architecture = variant.optString("architecture").trim().takeIf { it.isNotBlank() }
+        val abi = variant.optString("abi").trim().takeIf { it.isNotBlank() }
+        val minSdk = variant.optLong("min_sdk", -1L).takeIf { it in 1..Int.MAX_VALUE }?.toInt()
+        if (architecture != null) check(architecture == BuildConfig.FLAVOR) { "更新架构不匹配" }
+        if (minSdk != null) check(minSdk <= Build.VERSION.SDK_INT) { "更新最低系统版本不兼容" }
         return RemoteUpdate(
             versionName = versionName,
             changelog = json.optString("changelog").trim(),
-            channel = UpdateChannel.TEST,
+            channel = expectedChannel,
             apkUrl = apkUrl,
             versionCode = versionCode,
             testBuildNumber = buildNumber,
@@ -305,21 +306,24 @@ object ApkUpdater {
     }
 
     fun apkUrlFor(versionName: String, channel: UpdateChannel = currentChannel()): String {
-        if (channel == UpdateChannel.TEST && supportsTestChannel()) return rollingApkUrl
         val cleanVersion =
             versionName
                 .trim()
                 .removePrefix("v")
-        return if (supportsTestChannel()) {
-            "https://github.com/MTGA-Legacy/NexaView/releases/download/v$cleanVersion-$architecture/NexaView-$architecture-$cleanVersion-release.apk"
-        } else {
-            val buildChannel = if (BuildConfig.DEBUG) "debug" else "release"
-            "https://github.com/MTGA-Legacy/NexaView/releases/download/v$cleanVersion-$architecture/NexaView-$architecture-$cleanVersion-release.apk"
+        val suffix = when (architecture) {
+            "arm32" -> "arm32-api19"
+            "arm64" -> "arm64"
+            "all" -> "all"
+            else -> architecture
         }
+        val releaseTag =
+            if (Regex("-commit\\.[0-9]+-[0-9a-f]{7,40}$").containsMatchIn(cleanVersion)) {
+                "commit-${cleanVersion.substringAfterLast('-')}"
+            } else {
+                "v$cleanVersion"
+            }
+        return "https://github.com/MTGA-Legacy/NexaView/releases/download/$releaseTag/NexaView-$cleanVersion-$suffix.apk"
     }
-
-    private val isArm32Flavor: Boolean
-        get() = BuildConfig.FLAVOR == "arm32"
 
     private val architecture: String
         get() = BuildConfig.FLAVOR
@@ -372,12 +376,11 @@ object ApkUpdater {
         runCatching { part.delete() }
         runCatching { target.delete() }
 
-        val downloadUrl =
-            if (supportsTestChannel() && url == rollingApkUrl) {
-                "$url?t=${System.currentTimeMillis()}"
-            } else {
-                url
-            }
+        val downloadUrl = if (supportsTestChannel() && url.contains("github.com/MTGA-Legacy/NexaView/releases")) {
+            "$url${if (url.contains('?')) '&' else '?'}t=${System.currentTimeMillis()}"
+        } else {
+            url
+        }
         val req = Request.Builder().url(downloadUrl).get().build()
         val call = okHttp.newCall(req)
         val res = call.await()
