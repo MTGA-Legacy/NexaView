@@ -34,7 +34,8 @@ android {
     } ?: 1
 
     defaultConfig {
-        applicationId = "blbl.cat3399"
+        // Stable public application id; the source namespace remains internal for this migration.
+        applicationId = "com.mtga.legacy.nexaview"
         minSdk = 19
         targetSdk = 36
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: semanticVersionCode
@@ -77,15 +78,19 @@ android {
 
     flavorDimensions += "api"
     productFlavors {
-        create("kitkat") {
+        create("arm32") {
             dimension = "api"
             minSdk = 19
-            applicationIdSuffix = ".kitkat"
-            versionNameSuffix = "-kitkat"
+            ndk {
+                abiFilters += "armeabi-v7a"
+            }
         }
-        create("lollipopplus") {
+        create("arm64") {
             dimension = "api"
-            minSdk = 21
+            minSdk = 24
+            ndk {
+                abiFilters += "arm64-v8a"
+            }
         }
     }
 
@@ -114,10 +119,10 @@ android {
         }
     }
 
-    // Configure per-variant packaging for kitkat flavor
+    // Keep native libraries isolated per architecture.
     androidComponents {
         onVariants { variant ->
-            if (variant.flavorName == "kitkat") {
+            if (variant.flavorName == "arm32") {
                 // API 19 devices are 32-bit ARM only; include libijkplayer.so but strip other ABIs
                 variant.packaging.jniLibs.excludes.set(setOf(
                     "**/arm64-v8a/**",
@@ -128,6 +133,13 @@ android {
                 // same ABI entry bundled in the IJK AAR. Keep one deterministic
                 // entry in the APK and avoid AGP's duplicate native library warning.
                 variant.packaging.jniLibs.pickFirsts.add("**/armeabi-v7a/libijkplayer.so")
+            } else if (variant.flavorName == "arm64") {
+                variant.packaging.jniLibs.excludes.set(setOf(
+                    "**/armeabi-v7a/**",
+                    "**/x86/**",
+                    "**/x86_64/**",
+                ))
+                variant.packaging.jniLibs.pickFirsts.add("**/arm64-v8a/libijkplayer.so")
             }
         }
     }
@@ -174,23 +186,23 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     implementation("org.brotli:dec:0.1.2")
-    "kitkatImplementation"("org.conscrypt:conscrypt-android:2.5.2")
+    "arm32Implementation"("org.conscrypt:conscrypt-android:2.5.2")
 
-    "kitkatImplementation"("com.squareup.okhttp3:okhttp:3.12.13")
-    "lollipopplusImplementation"("com.squareup.okhttp3:okhttp:4.12.0")
+    "arm32Implementation"("com.squareup.okhttp3:okhttp:3.12.13")
+    "arm64Implementation"("com.squareup.okhttp3:okhttp:4.12.0")
 
-    "kitkatImplementation"("androidx.media3:media3-exoplayer:1.4.1")
-    "kitkatImplementation"("androidx.media3:media3-exoplayer-dash:1.4.1")
-    "kitkatImplementation"("androidx.media3:media3-exoplayer-hls:1.4.1")
-    "kitkatImplementation"("androidx.media3:media3-ui:1.4.1")
-    "kitkatImplementation"("androidx.media3:media3-datasource:1.4.1")
+    "arm32Implementation"("androidx.media3:media3-exoplayer:1.4.1")
+    "arm32Implementation"("androidx.media3:media3-exoplayer-dash:1.4.1")
+    "arm32Implementation"("androidx.media3:media3-exoplayer-hls:1.4.1")
+    "arm32Implementation"("androidx.media3:media3-ui:1.4.1")
+    "arm32Implementation"("androidx.media3:media3-datasource:1.4.1")
 
-    "lollipopplusImplementation"("androidx.media3:media3-exoplayer:1.8.0")
-    "lollipopplusImplementation"("androidx.media3:media3-exoplayer-dash:1.8.0")
-    "lollipopplusImplementation"("androidx.media3:media3-exoplayer-hls:1.8.0")
-    "lollipopplusImplementation"("androidx.media3:media3-ui:1.8.0")
-    "lollipopplusImplementation"("androidx.media3:media3-datasource:1.8.0")
-    "lollipopplusImplementation"("androidx.media3:media3-datasource-okhttp:1.8.0")
+    "arm64Implementation"("androidx.media3:media3-exoplayer:1.8.0")
+    "arm64Implementation"("androidx.media3:media3-exoplayer-dash:1.8.0")
+    "arm64Implementation"("androidx.media3:media3-exoplayer-hls:1.8.0")
+    "arm64Implementation"("androidx.media3:media3-ui:1.8.0")
+    "arm64Implementation"("androidx.media3:media3-datasource:1.8.0")
+    "arm64Implementation"("androidx.media3:media3-datasource-okhttp:1.8.0")
 
     implementation("com.google.protobuf:protobuf-javalite:3.25.5")
     implementation("io.grpc:grpc-okhttp:1.72.0")

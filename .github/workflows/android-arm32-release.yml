@@ -1,0 +1,277 @@
+name: Android ARM32 Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version name (e.g. 0.1.1)"
+        required: true
+      changelog:
+        description: "Release notes/changelog (optional; supports multiline)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-arm32-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+          cache: "gradle"
+      - name: Install Android package tools
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk_root"
+          sdkmanager="$(command -v sdkmanager || true)"
+          if [[ -z "$sdkmanager" && -d "$sdk_root/cmdline-tools" ]]; then
+            sdkmanager="$(find "$sdk_root/cmdline-tools" -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1 || true)"
+          fi
+          test -x "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" "build-tools;35.0.0"
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+      - name: Normalize ARM32 version
+        env:
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          clean_version="${INPUT_VERSION_NAME#v}"
+          clean_version="${clean_version%-arm32}"
+          version_name="${clean_version}-arm32"
+          if [[ ! "$clean_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "Invalid semantic version: $clean_version" >&2
+            exit 1
+          fi
+          base_version_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
+          version_code=$((base_version_code * 1000))
+          test_build_number="${GITHUB_RUN_NUMBER}"
+          if [[ ! "$test_build_number" =~ ^[0-9]+$ || "$test_build_number" -lt 1 || "$test_build_number" -ge 1000 ]]; then
+            echo "Test build number must be between 1 and 999: $test_build_number" >&2
+            exit 1
+          fi
+          test_version_code=$((version_code + test_build_number))
+          test_version_name="${version_name}-test.${test_build_number}-${GITHUB_SHA:0:7}"
+          echo "CLEAN_VERSION=${clean_version}" >> "$GITHUB_ENV"
+          echo "ARM32_VERSION_NAME=${version_name}" >> "$GITHUB_ENV"
+          echo "ARM32_TEST_VERSION_NAME=${test_version_name}" >> "$GITHUB_ENV"
+          echo "ARM32_VERSION_CODE=${version_code}" >> "$GITHUB_ENV"
+          echo "ARM32_TEST_VERSION_CODE=${test_version_code}" >> "$GITHUB_ENV"
+          echo "ARM32_TEST_BUILD_NUMBER=${test_build_number}" >> "$GITHUB_ENV"
+      - name: Mark ARM32 app label
+        run: |
+          set -euo pipefail
+          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">NexaView ARM32</string>|' app/src/main/res/values/strings.xml
+      - name: Decode keystore
+        run: |
+          mkdir -p keystore
+          echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > keystore/release.keystore
+      - name: Build ARM32 release APK
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleArm32Release -PversionName="$ARM32_VERSION_NAME" -PversionCode="$ARM32_VERSION_CODE" -PupdateChannel=formal
+      - name: Verify release signing
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          apksigner="$(find "$sdk_root/build-tools" -type f -name apksigner -perm -u+x | sort -V | tail -n 1)"
+          test -x "$apksigner"
+          "$apksigner" verify --verbose app/build/outputs/apk/arm32/release/app-arm32-release.apk
+      - name: Inspect formal ARM32 APK
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/arm32/release/app-arm32-release.apk"
+          test -s "$apk"
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          aapt="$(find "$sdk_root/build-tools" -type f -name aapt2 -perm -u+x | sort -V | tail -n 1)"
+          apksigner="$(find "$sdk_root/build-tools" -type f -name apksigner -perm -u+x | sort -V | tail -n 1)"
+          test -x "$aapt"
+          test -x "$apksigner"
+
+          badging="$RUNNER_TEMP/arm32-formal-badging.txt"
+          "$aapt" dump badging "$apk" > "$badging"
+          cat "$badging"
+          grep -F "package: name='com.mtga.legacy.nexaview'" "$badging"
+          grep -F "minSdkVersion:'19'" "$badging"
+
+          unzip -l "$apk" | grep -F "lib/armeabi-v7a/libijkplayer.so"
+          unzip -l "$apk" | grep -F "assets/remote/index.html"
+          if unzip -l "$apk" | grep -E "lib/(arm64-v8a|x86|x86_64)/"; then
+            echo "Unexpected non-ARM32 native library found in formal ARM32 APK." >&2
+            exit 1
+          fi
+
+          "$apksigner" verify --verbose --print-certs "$apk"
+          apk_sha256="$(sha256sum "$apk" | awk '{print $1}')"
+          {
+            echo "## Formal ARM32 APK"
+            echo
+            printf '%s\n' "- Path: $apk"
+            printf '%s\n' "- SHA-256: $apk_sha256"
+            printf '%s\n' "- Signature: verified"
+            printf '%s\n' "- ABI: armeabi-v7a"
+            printf '%s\n' "- minSdk: 19"
+            printf '%s\n' "- Remote asset: assets/remote/index.html"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve formal APK
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/arm32/release/app-arm32-release.apk "$RUNNER_TEMP/NexaView-arm32-formal.apk"
+          cp app/build/outputs/mapping/arm32Release/mapping.txt "$RUNNER_TEMP/NexaView-arm32-formal-mapping.txt"
+      - name: Build ARM32 test rolling APK
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleArm32Release \
+            -PversionName="$ARM32_TEST_VERSION_NAME" \
+            -PversionCode="$ARM32_TEST_VERSION_CODE" \
+            -PupdateChannel=test
+          cp app/build/outputs/apk/arm32/release/app-arm32-release.apk "$RUNNER_TEMP/NexaView-arm32-test.apk"
+      - name: Archive release mapping
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          CLEAN_VERSION="${VERSION_NAME#v}"
+          CLEAN_VERSION="${CLEAN_VERSION%-arm32}"
+          MAPPING_SOURCE="$RUNNER_TEMP/NexaView-arm32-formal-mapping.txt"
+          test -s "${MAPPING_SOURCE}"
+          DOWNLOAD_MAPPING="app/build/outputs/mapping/arm32Release/NexaView-${CLEAN_VERSION}-arm32-mapping.txt"
+          cp "${MAPPING_SOURCE}" "${DOWNLOAD_MAPPING}"
+          echo "DOWNLOAD_MAPPING=${DOWNLOAD_MAPPING}" >> "${GITHUB_ENV}"
+      - name: Upload release mapping artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexaView-${{ inputs.version_name }}-arm32-mapping
+          path: ${{ env.DOWNLOAD_MAPPING }}
+          if-no-files-found: error
+      - name: Upload ARM32 release APK to R2 (optional)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID || vars.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET || vars.R2_BUCKET }}
+          R2_PREFIX: ${{ vars.R2_PREFIX || secrets.R2_PREFIX }}
+        run: |
+          set -euo pipefail
+          if [ -z "${R2_ACCESS_KEY_ID:-}" ] || [ -z "${R2_SECRET_ACCESS_KEY:-}" ] || [ -z "${R2_ACCOUNT_ID:-}" ] || [ -z "${R2_BUCKET:-}" ]; then
+            echo "R2 variables not set, skipping upload."
+            exit 0
+          fi
+          if ! command -v aws >/dev/null 2>&1; then
+            echo "aws cli not found, installing..."
+            sudo apt-get update
+            sudo apt-get install -y awscli
+          fi
+
+          export AWS_ACCESS_KEY_ID="${R2_ACCESS_KEY_ID}"
+          export AWS_SECRET_ACCESS_KEY="${R2_SECRET_ACCESS_KEY}"
+          export AWS_REGION="auto"
+          export AWS_EC2_METADATA_DISABLED=true
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
+          KEY_PREFIX="${R2_PREFIX:-blbl}"
+          KEY_PREFIX="${KEY_PREFIX%/}"
+          if [ -n "${KEY_PREFIX}" ]; then
+            KEY_PREFIX="${KEY_PREFIX}/"
+          fi
+          if [ ! -s CHANGELOG.md ]; then
+            echo "CHANGELOG.md missing or empty."
+            exit 1
+          fi
+
+          APK_PATH="$RUNNER_TEMP/NexaView-arm32-formal.apk"
+          printf '%s' "${CLEAN_VERSION}" > version-arm32
+          aws s3 cp "version-arm32" "s3://${R2_BUCKET}/${KEY_PREFIX}version-arm32" --endpoint-url "${ENDPOINT}" --content-type "text/plain" --cache-control "no-cache"
+          aws s3 cp "CHANGELOG.md" "s3://${R2_BUCKET}/${KEY_PREFIX}CHANGELOG.md" --endpoint-url "${ENDPOINT}" --content-type "text/markdown; charset=utf-8" --cache-control "no-cache"
+          aws s3 cp "${APK_PATH}" "s3://${R2_BUCKET}/${KEY_PREFIX}NexaView-${CLEAN_VERSION}-arm32-release.apk" --endpoint-url "${ENDPOINT}" --content-type "application/vnd.android.package-archive"
+          aws s3 cp "${APK_PATH}" "s3://${R2_BUCKET}/${KEY_PREFIX}NexaView-latest-arm32-release.apk" --endpoint-url "${ENDPOINT}" --content-type "application/vnd.android.package-archive" --cache-control "no-cache"
+      - name: Upload ARM32 release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-arm32-release-apk
+          path: ${{ runner.temp }}/NexaView-arm32-formal.apk
+      - name: Publish ARM32 release APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGELOG: ${{ inputs.changelog }}
+        run: |
+          set -euo pipefail
+          BUILD_SHA="$(git rev-parse HEAD)"
+          APK_PATH="$RUNNER_TEMP/NexaView-arm32-formal.apk"
+          TEST_APK_PATH="$RUNNER_TEMP/NexaView-arm32-test.apk"
+          VERSIONED_APK="app/build/outputs/apk/arm32/release/NexaView-${CLEAN_VERSION}-arm32-release.apk"
+          LATEST_APK="app/build/outputs/apk/arm32/release/NexaView-latest-arm32-release.apk"
+          RELEASE_TAG="v${CLEAN_VERSION}-arm32"
+          cp "$APK_PATH" "$VERSIONED_APK"
+          cp "$APK_PATH" "$LATEST_APK"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            if [ -n "${CHANGELOG:-}" ]; then
+              printf '%s' "$CHANGELOG" > changelog.md
+              gh release edit "$RELEASE_TAG" --notes-file changelog.md
+            fi
+          else
+            if [ -n "${CHANGELOG:-}" ]; then
+              printf '%s' "$CHANGELOG" > changelog.md
+              gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --notes-file changelog.md --target "$BUILD_SHA"
+            else
+              gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --generate-notes --target "$BUILD_SHA"
+            fi
+          fi
+          gh release upload "$RELEASE_TAG" \
+            "$VERSIONED_APK" \
+            "$LATEST_APK" \
+            "$DOWNLOAD_MAPPING" \
+            --clobber
+
+          # Keep the fixed URL used by the ARM32 test updater synchronized with the
+          # latest signed manual release. This rolling tag remains a prerelease test build.
+          ROLLING_TAG="arm32-latest"
+          ROLLING_APK="app/build/outputs/apk/arm32/release/NexaView-arm32-latest.apk"
+          ROLLING_MANIFEST="app/build/outputs/apk/arm32/release/NexaView-arm32-latest.json"
+          cp "$TEST_APK_PATH" "$ROLLING_APK"
+          jq -n \
+            --arg channel "test" \
+            --arg version_name "${ARM32_TEST_VERSION_NAME}" \
+            --argjson version_code "${ARM32_TEST_VERSION_CODE}" \
+            --argjson build_number "${ARM32_TEST_BUILD_NUMBER}" \
+            --arg commit "${BUILD_SHA}" \
+            --arg apk_url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${ROLLING_TAG}/NexaView-arm32-latest.apk?v=${ARM32_TEST_VERSION_CODE}" \
+            --arg changelog "测试滚动构建，来自正式签名包 ${ARM32_VERSION_NAME}" \
+            --arg architecture "arm32" \
+            --arg abi "armeabi-v7a" \
+            --argjson min_sdk 19 \
+            '{channel: $channel, version_name: $version_name, version_code: $version_code, build_number: $build_number, commit: $commit, architecture: $architecture, abi: $abi, min_sdk: $min_sdk, apk_url: $apk_url, changelog: $changelog}' \
+            > "$ROLLING_MANIFEST"
+          if gh release view "$ROLLING_TAG" >/dev/null 2>&1; then
+            gh release edit "$ROLLING_TAG" \
+              --title "NexaView ARM32 测试构建" \
+              --notes "由 ARM32 Release 工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
+              --target "$BUILD_SHA" \
+              --prerelease \
+              --latest=false
+          else
+            gh release create "$ROLLING_TAG" \
+              --title "NexaView ARM32 测试构建" \
+              --notes "由 ARM32 Release 工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
+              --prerelease \
+              --latest=false \
+              --target "$BUILD_SHA"
+          fi
+          ROLLING_RELEASE_ID="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${ROLLING_TAG}" --jq '.id')"
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${ROLLING_RELEASE_ID}" \
+            -F prerelease=true \
+            -f make_latest=false >/dev/null
+          gh release upload "$ROLLING_TAG" "$ROLLING_APK" "$ROLLING_MANIFEST" --clobber

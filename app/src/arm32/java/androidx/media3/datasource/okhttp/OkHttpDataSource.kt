@@ -7,7 +7,7 @@ import androidx.media3.datasource.TransferListener
 import blbl.cat3399.feature.player.engine.OkHttp3DataSource
 import okhttp3.Call
 
-// Wrapper for kitkat flavor: OkHttpDataSource -> OkHttp3DataSource
+// Wrapper for arm32 flavor: OkHttpDataSource -> OkHttp3DataSource
 class OkHttpDataSource private constructor() {
     class Factory(
         private val callFactory: Call.Factory,

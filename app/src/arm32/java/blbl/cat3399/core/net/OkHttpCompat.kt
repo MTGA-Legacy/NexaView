@@ -11,7 +11,7 @@ import okio.BufferedSink
 import okio.Sink
 import okio.buffer
 
-// OkHttp 3.x (Java-style API) compat shim for kitkat flavor
+// OkHttp 3.x (Java-style API) compat shim for arm32 flavor
 
 fun Response.statusCode(): Int = code()
 fun Response.statusMessage(): String = message()
