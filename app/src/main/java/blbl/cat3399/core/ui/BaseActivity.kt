@@ -24,6 +24,7 @@ import blbl.cat3399.ui.MainActivity
 open class BaseActivity : AppCompatActivity(), RemoteCommandHost, RemoteDebugHost {
     private var createdUiScaleFactor: Float? = null
     private var pendingUiScaleRecreate: Boolean = false
+    private var createdAppearanceMode: String? = null
     protected var restoredState: Bundle? = null
         private set
 
@@ -38,10 +39,18 @@ open class BaseActivity : AppCompatActivity(), RemoteCommandHost, RemoteDebugHos
         restoredState = sanitizeSavedInstanceState(savedInstanceState)
         super.onCreate(restoredState)
         createdUiScaleFactor = UiScale.factor(this)
+        createdAppearanceMode = ThemePresets.resolveAppearanceMode(this)
     }
 
     override fun onResume() {
         super.onResume()
+        if (shouldApplyThemePreset() && BiliClient.prefs.appearanceMode == blbl.cat3399.core.prefs.AppPrefs.APPEARANCE_MODE_AUTO) {
+            val current = ThemePresets.resolveAppearanceMode(this)
+            if (createdAppearanceMode != null && current != createdAppearanceMode && !isFinishing) {
+                recreate()
+                return
+            }
+        }
         maybeRecreateOnUiScaleChanged()
     }
 

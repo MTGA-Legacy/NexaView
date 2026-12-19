@@ -225,20 +225,21 @@ class SettingsRenderer(
     private fun buildEntriesForSection(sectionName: String?): List<SettingEntry> {
         val prefs = BiliClient.prefs
         return when (sectionName) {
-            "通用设置" ->
+            "外观与显示" ->
+                buildList {
+                    add(SettingEntry(SettingId.AppearanceMode, "应用外观", SettingsText.appearanceModeText(prefs.appearanceMode), "自动模式在旧设备上按本地时间切换：06:00–18:00 浅色，其余时间深色"))
+                    add(SettingEntry(SettingId.ThemePreset, "视觉主题", SettingsText.themePresetText(prefs.themePreset), "选择颜色和背景风格，不改变外观模式"))
+                    add(SettingEntry(SettingId.UiScaleFactor, "界面大小", SettingsText.uiScaleFactorText(prefs.uiScaleFactor), null))
+                    add(SettingEntry(SettingId.FullscreenEnabled, "全屏显示", if (prefs.fullscreenEnabled) "开" else "关", null))
+                    add(SettingEntry(SettingId.AvoidDisplayCutout, "避开挖孔/圆角区域", if (prefs.avoidDisplayCutout) "开" else "关", null))
+                    if (LauncherIconManager.supportsManualSwitch()) {
+                        add(SettingEntry(SettingId.AppIconMode, "应用图标", SettingsText.appIconModeText(prefs.appIconMode), "桌面图标可单独选择浅色、深色或跟随系统"))
+                    }
+                }
+
+            "网络与账号" ->
                 buildList {
                     add(SettingEntry(SettingId.ImageQuality, "图片质量", prefs.imageQuality, null))
-                    add(SettingEntry(SettingId.ThemePreset, "主题", SettingsText.themePresetText(prefs.themePreset), null))
-                    if (LauncherIconManager.supportsManualSwitch()) {
-                        add(
-                            SettingEntry(
-                                SettingId.AppIconMode,
-                                "应用图标",
-                                SettingsText.appIconModeText(prefs.appIconMode),
-                                if (LauncherIconManager.supportsAutomaticSwitch(activity)) "可手动选择或跟随系统" else "当前设备支持手动切换",
-                            ),
-                        )
-                    }
                     add(SettingEntry(SettingId.ApiSource, "接口类别", SettingsText.apiSourceText(prefs.apiSource), null))
                     add(SettingEntry(SettingId.UserAgent, "User-Agent", prefs.userAgent.take(60), null))
                     add(SettingEntry(SettingId.Ipv4OnlyEnabled, "仅使用 IPv4", if (prefs.ipv4OnlyEnabled) "开" else "关", null))
@@ -259,9 +260,6 @@ class SettingsRenderer(
                         null,
                     ),
                     SettingEntry(SettingId.PgcGridSpanCount, "番剧/电视剧每行卡片数量", SettingsText.gridSpanText(prefs.pgcGridSpanCount), null),
-                    SettingEntry(SettingId.UiScaleFactor, "界面大小", SettingsText.uiScaleFactorText(prefs.uiScaleFactor), null),
-                    SettingEntry(SettingId.FullscreenEnabled, "全屏显示", if (prefs.fullscreenEnabled) "开" else "关", null),
-                    SettingEntry(SettingId.AvoidDisplayCutout, "避开挖孔/圆角区域", if (prefs.avoidDisplayCutout) "开" else "关", null),
                     SettingEntry(SettingId.TabSwitchFollowsFocus, "标签页随焦点切换", if (prefs.tabSwitchFollowsFocus) "开" else "关", null),
                     SettingEntry(
                         SettingId.MainAutoHideSidebarOnEnterContent,
@@ -458,7 +456,7 @@ class SettingsRenderer(
                     ),
                 )
 
-            "其他设置" ->
+            "高级播放器" ->
                 listOf(
                     SettingEntry(SettingId.PlayerRenderView, "渲染视图", SettingsText.renderViewText(prefs.playerRenderViewType), null),
                     SettingEntry(SettingId.PlayerEngineKind, "播放器内核", SettingsText.playerEngineText(prefs.playerEngineKind), null),

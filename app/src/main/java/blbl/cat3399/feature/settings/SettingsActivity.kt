@@ -48,13 +48,14 @@ class SettingsActivity : BaseActivity() {
 
     private val sections =
         listOf(
-            "通用设置",
+            "外观与显示",
+            "网络与账号",
             "页面设置",
             "播放设置",
             "弹幕设置",
             "关于应用",
             "设备信息",
-            "其他设置",
+            "高级播放器",
         )
 
     override fun onCreate(savedInstanceState: Bundle?) {

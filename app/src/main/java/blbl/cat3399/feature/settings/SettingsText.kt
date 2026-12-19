@@ -20,6 +20,13 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 object SettingsText {
+    fun appearanceModeText(value: String): String =
+        when (value) {
+            AppPrefs.APPEARANCE_MODE_LIGHT -> "浅色"
+            AppPrefs.APPEARANCE_MODE_AUTO -> "跟随系统/时间"
+            else -> "深色"
+        }
+
     fun appIconModeText(value: String): String =
         when (value) {
             AppPrefs.APP_ICON_MODE_DARK -> "深色图标"

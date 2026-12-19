@@ -77,6 +77,20 @@ class AppPrefs(context: Context) {
             prefs.edit().putString(KEY_THEME_PRESET, normalizeThemePreset(value)).apply()
         }
 
+    var appearanceMode: String
+        get() {
+            if (prefs.contains(KEY_APPEARANCE_MODE)) {
+                return normalizeAppearanceMode(prefs.getString(KEY_APPEARANCE_MODE, APPEARANCE_MODE_DARK))
+            }
+            // Preserve the former visual preset behavior for existing installs: the
+            // two light presets remain light until the user chooses an explicit mode.
+            return when (themePreset) {
+                THEME_PRESET_TV_PINK, THEME_PRESET_TV_PINK_ILLUSTRATION -> APPEARANCE_MODE_LIGHT
+                else -> APPEARANCE_MODE_DARK
+            }
+        }
+        set(value) = prefs.edit().putString(KEY_APPEARANCE_MODE, normalizeAppearanceMode(value)).apply()
+
     var appIconMode: String
         get() = normalizeAppIconMode(prefs.getString(KEY_APP_ICON_MODE, APP_ICON_MODE_LIGHT))
         set(value) = prefs.edit().putString(KEY_APP_ICON_MODE, normalizeAppIconMode(value)).apply()
@@ -1046,6 +1060,10 @@ class AppPrefs(context: Context) {
         const val THEME_PRESET_TV_PINK = "tv_pink"
         const val THEME_PRESET_TV_PINK_ILLUSTRATION = "tv_pink_illustration"
 
+        const val APPEARANCE_MODE_DARK = "dark"
+        const val APPEARANCE_MODE_LIGHT = "light"
+        const val APPEARANCE_MODE_AUTO = "auto"
+
         const val APP_ICON_MODE_LIGHT = "light"
         const val APP_ICON_MODE_DARK = "dark"
         const val APP_ICON_MODE_AUTO = "auto"
@@ -1080,6 +1098,7 @@ class AppPrefs(context: Context) {
         private const val KEY_SIDEBAR_SIZE = "sidebar_size"
         private const val KEY_UI_SCALE_FACTOR = "ui_scale_factor"
         private const val KEY_THEME_PRESET = "theme_preset"
+        private const val KEY_APPEARANCE_MODE = "appearance_mode"
         private const val KEY_APP_ICON_MODE = "app_icon_mode"
         private const val KEY_STARTUP_PAGE = "startup_page"
         private const val KEY_CUSTOM_PAGE_CONFIG = "custom_page_config"
@@ -1414,6 +1433,14 @@ class AppPrefs(context: Context) {
                 THEME_PRESET_TV_PINK -> THEME_PRESET_TV_PINK
                 THEME_PRESET_TV_PINK_ILLUSTRATION -> THEME_PRESET_TV_PINK_ILLUSTRATION
                 else -> THEME_PRESET_DEFAULT
+            }
+        }
+
+        fun normalizeAppearanceMode(value: String?): String {
+            return when (value?.trim()?.lowercase()) {
+                APPEARANCE_MODE_LIGHT -> APPEARANCE_MODE_LIGHT
+                APPEARANCE_MODE_AUTO -> APPEARANCE_MODE_AUTO
+                else -> APPEARANCE_MODE_DARK
             }
         }
 

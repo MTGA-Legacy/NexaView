@@ -3,6 +3,8 @@ package blbl.cat3399.core.theme
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.Configuration
+import android.os.Build
 import blbl.cat3399.R
 import blbl.cat3399.core.net.BiliClient
 import blbl.cat3399.core.prefs.AppPrefs
@@ -32,26 +34,40 @@ object ThemePresets {
             AppPrefs.normalizeThemePreset(
                 runCatching { BiliClient.prefs.themePreset }.getOrNull(),
             )
+        val appearance = resolveAppearanceMode(context)
 
         return when (preset) {
             AppPrefs.THEME_PRESET_TV_PINK ->
                 Spec(
-                    baseThemeRes = R.style.Theme_Blbl_Base_PinkLight,
+                    baseThemeRes = if (appearance == AppPrefs.APPEARANCE_MODE_DARK) R.style.Theme_Blbl_Base_Dark else R.style.Theme_Blbl_Base_PinkLight,
                     overlayRes = R.style.ThemeOverlay_Blbl_Accent_TvPink,
                 )
 
             AppPrefs.THEME_PRESET_TV_PINK_ILLUSTRATION ->
                 Spec(
-                    baseThemeRes = R.style.Theme_Blbl_Base_TvPinkIllustration,
+                    baseThemeRes = if (appearance == AppPrefs.APPEARANCE_MODE_DARK) R.style.Theme_Blbl_Base_Dark else R.style.Theme_Blbl_Base_TvPinkIllustration,
                     overlayRes = R.style.ThemeOverlay_Blbl_Accent_Classic,
                 )
 
             else ->
                 Spec(
-                    baseThemeRes = R.style.Theme_Blbl_Base_Dark,
+                    baseThemeRes = if (appearance == AppPrefs.APPEARANCE_MODE_LIGHT) R.style.Theme_Blbl_Base_PinkLight else R.style.Theme_Blbl_Base_Dark,
                     overlayRes = R.style.ThemeOverlay_Blbl_Accent_Violet,
                 )
         }
+    }
+
+    fun resolveAppearanceMode(context: Context): String {
+        val configured = AppPrefs.normalizeAppearanceMode(runCatching { BiliClient.prefs.appearanceMode }.getOrNull())
+        if (configured != AppPrefs.APPEARANCE_MODE_AUTO) return configured
+        val mask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        if (mask == Configuration.UI_MODE_NIGHT_YES) return AppPrefs.APPEARANCE_MODE_DARK
+        if (mask == Configuration.UI_MODE_NIGHT_NO) return AppPrefs.APPEARANCE_MODE_LIGHT
+        if (Build.VERSION.SDK_INT >= 8) {
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            return if (hour in 6..17) AppPrefs.APPEARANCE_MODE_LIGHT else AppPrefs.APPEARANCE_MODE_DARK
+        }
+        return AppPrefs.APPEARANCE_MODE_DARK
     }
 
     private fun Context.findActivity(): Activity? {

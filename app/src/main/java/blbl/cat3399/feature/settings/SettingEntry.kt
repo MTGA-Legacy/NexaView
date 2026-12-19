@@ -10,6 +10,7 @@ enum class SettingId(
 ) {
     // 通用设置
     ImageQuality("image_quality"),
+    AppearanceMode("appearance_mode"),
     ThemePreset("theme_preset"),
     AppIconMode("app_icon_mode"),
     ApiSource("api_source"),

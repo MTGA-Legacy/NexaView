@@ -104,7 +104,7 @@ class SettingsInteractionHandler(
 
     fun onSectionShown(sectionName: String) {
         when (sectionName) {
-            "通用设置" -> updateCacheSize(force = false)
+            "网络与账号" -> updateCacheSize(force = false)
             "关于应用" -> ensureTestUpdateChecked(force = false, refreshUi = false)
         }
     }
@@ -718,6 +718,24 @@ class SettingsInteractionHandler(
                     }
 
                     prefs.themePreset = key
+                    restartToMain()
+                }
+            }
+
+            SettingId.AppearanceMode -> {
+                val options = listOf(
+                    AppPrefs.APPEARANCE_MODE_DARK to "深色",
+                    AppPrefs.APPEARANCE_MODE_LIGHT to "浅色",
+                    AppPrefs.APPEARANCE_MODE_AUTO to "跟随系统/时间",
+                )
+                showChoiceDialog(
+                    title = "应用外观",
+                    items = options.map { it.second },
+                    current = SettingsText.appearanceModeText(prefs.appearanceMode),
+                ) { selected ->
+                    val key = options.firstOrNull { it.second == selected }?.first ?: AppPrefs.APPEARANCE_MODE_DARK
+                    if (prefs.appearanceMode == key) return@showChoiceDialog
+                    prefs.appearanceMode = key
                     restartToMain()
                 }
             }

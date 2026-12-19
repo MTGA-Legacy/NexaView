@@ -8,7 +8,7 @@
         <item name="blblAccentPressed">@color/blbl_accent_violet_pressed</item>
     </style>
 
-    <style name="Theme.Blbl.Base" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.Blbl.Base" parent="Theme.MaterialComponents.NoActionBar">
         <!-- Accent (overridden by preset overlay). -->
         <item name="blblAccent">@color/blbl_purple</item>
         <item name="blblAccentContainer">@color/blbl_accent_violet_container</item>
@@ -34,7 +34,7 @@
         <item name="alertDialogTheme">@style/ThemeOverlay.Blbl.MaterialAlertDialog</item>
         <item name="android:alertDialogTheme">@style/ThemeOverlay.Blbl.MaterialAlertDialog</item>
 
-        <item name="android:forceDarkAllowed" tools:targetApi="q">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 
     <style name="Theme.Blbl.Base.Dark" parent="Theme.Blbl.Base">
