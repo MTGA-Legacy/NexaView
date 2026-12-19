@@ -298,7 +298,7 @@ class RemoteControlManager(
     }
 
     private fun dispatch(command: String): Boolean {
-        if (command == "home") return dispatchHome().also { recordCommand(command, it) }
+        if (command == "home") return dispatchHome()
 
         val keyCode: Int? =
             when (command) {

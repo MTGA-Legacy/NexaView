@@ -101,7 +101,10 @@ def execute(args: argparse.Namespace) -> dict[str, Any]:
     if args.command == "snapshot": return snapshot(client, args.output)
     raise RemoteError(f"未知命令：{args.command}")
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    json_requested = "--json" in raw_args
+    args = build_parser().parse_args([value for value in raw_args if value != "--json"])
+    args.json = args.json or json_requested
     try: result = execute(args)
     except (RemoteError, OSError, ValueError, json.JSONDecodeError) as error:
         result = {"ok": False, "error": str(error)}
