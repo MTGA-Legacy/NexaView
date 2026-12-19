@@ -1,6 +1,7 @@
 package blbl.cat3399
 
 import android.os.Build
+import android.content.res.Configuration
 import androidx.multidex.MultiDexApplication
 import blbl.cat3399.core.log.AppLog
 import blbl.cat3399.core.log.CrashTracker
@@ -9,6 +10,7 @@ import blbl.cat3399.core.net.BiliClient
 import blbl.cat3399.core.net.WebCookieMaintainer
 import blbl.cat3399.core.remote.RemoteControlManager
 import blbl.cat3399.core.util.DeviceAbi
+import blbl.cat3399.core.theme.LauncherIconManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,6 +36,7 @@ class BlblApp : MultiDexApplication() {
             installConscrypt()
         }
         BiliClient.init(this)
+        LauncherIconManager.apply(this)
         appScope.launch {
             runCatching { WebCookieMaintainer.ensureDailyMaintenance() }
                 .onFailure { AppLog.w("BlblApp", "daily maintenance failed", it) }
@@ -42,6 +45,11 @@ class BlblApp : MultiDexApplication() {
             runCatching { ReplyEmotePanelRepository.warmup(this@BlblApp) }
                 .onFailure { AppLog.w("BlblApp", "reply emote warmup failed", it) }
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        LauncherIconManager.apply(this)
     }
 
     companion object {

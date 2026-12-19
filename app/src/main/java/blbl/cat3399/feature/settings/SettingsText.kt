@@ -20,6 +20,13 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 object SettingsText {
+    fun appIconModeText(value: String): String =
+        when (value) {
+            AppPrefs.APP_ICON_MODE_DARK -> "深色图标"
+            AppPrefs.APP_ICON_MODE_AUTO -> "跟随系统"
+            else -> "浅色图标"
+        }
+
     val playerAutoSkipSegmentCategoryOptions: List<Pair<String, String>> =
         listOf(
             SponsorBlockCategories.SPONSOR to "赞助/广告",

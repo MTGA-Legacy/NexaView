@@ -77,6 +77,10 @@ class AppPrefs(context: Context) {
             prefs.edit().putString(KEY_THEME_PRESET, normalizeThemePreset(value)).apply()
         }
 
+    var appIconMode: String
+        get() = normalizeAppIconMode(prefs.getString(KEY_APP_ICON_MODE, APP_ICON_MODE_LIGHT))
+        set(value) = prefs.edit().putString(KEY_APP_ICON_MODE, normalizeAppIconMode(value)).apply()
+
     var startupPage: String
         get() = prefs.getString(KEY_STARTUP_PAGE, STARTUP_PAGE_HOME)?.trim()?.takeIf { it.isNotBlank() } ?: STARTUP_PAGE_HOME
         set(value) {
@@ -1042,6 +1046,10 @@ class AppPrefs(context: Context) {
         const val THEME_PRESET_TV_PINK = "tv_pink"
         const val THEME_PRESET_TV_PINK_ILLUSTRATION = "tv_pink_illustration"
 
+        const val APP_ICON_MODE_LIGHT = "light"
+        const val APP_ICON_MODE_DARK = "dark"
+        const val APP_ICON_MODE_AUTO = "auto"
+
         const val FOLLOWING_LIST_ORDER_FOLLOW_TIME = "follow_time"
         const val FOLLOWING_LIST_ORDER_RECENT_VISIT = "recent_visit"
 
@@ -1072,6 +1080,7 @@ class AppPrefs(context: Context) {
         private const val KEY_SIDEBAR_SIZE = "sidebar_size"
         private const val KEY_UI_SCALE_FACTOR = "ui_scale_factor"
         private const val KEY_THEME_PRESET = "theme_preset"
+        private const val KEY_APP_ICON_MODE = "app_icon_mode"
         private const val KEY_STARTUP_PAGE = "startup_page"
         private const val KEY_CUSTOM_PAGE_CONFIG = "custom_page_config"
         private const val KEY_MAIN_HOME_VISIBLE_TABS = "main_home_visible_tabs"
@@ -1405,6 +1414,14 @@ class AppPrefs(context: Context) {
                 THEME_PRESET_TV_PINK -> THEME_PRESET_TV_PINK
                 THEME_PRESET_TV_PINK_ILLUSTRATION -> THEME_PRESET_TV_PINK_ILLUSTRATION
                 else -> THEME_PRESET_DEFAULT
+            }
+        }
+
+        fun normalizeAppIconMode(value: String?): String {
+            return when (value?.trim()?.lowercase()) {
+                APP_ICON_MODE_DARK -> APP_ICON_MODE_DARK
+                APP_ICON_MODE_AUTO -> APP_ICON_MODE_AUTO
+                else -> APP_ICON_MODE_LIGHT
             }
         }
 

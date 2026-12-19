@@ -48,6 +48,7 @@ import blbl.cat3399.core.ui.popup.PopupAction
 import blbl.cat3399.core.ui.popup.PopupActionRole
 import blbl.cat3399.core.update.ApkUpdateFlow
 import blbl.cat3399.core.update.ApkUpdater
+import blbl.cat3399.core.theme.LauncherIconManager
 import blbl.cat3399.feature.player.engine.IjkPlayerPlugin
 import blbl.cat3399.feature.player.engine.IjkPlayerPluginUi
 import blbl.cat3399.feature.player.AudioBalanceLevel
@@ -718,6 +719,26 @@ class SettingsInteractionHandler(
 
                     prefs.themePreset = key
                     restartToMain()
+                }
+            }
+
+            SettingId.AppIconMode -> {
+                if (!LauncherIconManager.supportsManualSwitch()) return
+                val options = buildList {
+                    add(AppPrefs.APP_ICON_MODE_LIGHT to "浅色图标")
+                    add(AppPrefs.APP_ICON_MODE_DARK to "深色图标")
+                    if (LauncherIconManager.supportsAutomaticSwitch(activity)) add(AppPrefs.APP_ICON_MODE_AUTO to "跟随系统")
+                }
+                showChoiceDialog(
+                    title = "应用图标",
+                    items = options.map { it.second },
+                    current = SettingsText.appIconModeText(prefs.appIconMode),
+                ) { selected ->
+                    val key = options.firstOrNull { it.second == selected }?.first ?: AppPrefs.APP_ICON_MODE_LIGHT
+                    prefs.appIconMode = key
+                    LauncherIconManager.apply(activity)
+                    renderer.refreshSection(entry.id)
+                    AppToast.show(activity, "图标设置已保存，桌面可能需要刷新")
                 }
             }
 

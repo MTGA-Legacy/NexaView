@@ -11,6 +11,7 @@ import blbl.cat3399.core.net.cookieExpiresAt
 import blbl.cat3399.core.ui.FocusTreeUtils
 import blbl.cat3399.core.ui.requestFocusAdapterPositionReliable
 import blbl.cat3399.core.update.ApkUpdater
+import blbl.cat3399.core.theme.LauncherIconManager
 import blbl.cat3399.databinding.ActivitySettingsBinding
 import blbl.cat3399.core.util.DeviceAbi
 import blbl.cat3399.feature.player.AudioBalanceLevel
@@ -225,17 +226,27 @@ class SettingsRenderer(
         val prefs = BiliClient.prefs
         return when (sectionName) {
             "通用设置" ->
-                listOf(
-                    SettingEntry(SettingId.ImageQuality, "图片质量", prefs.imageQuality, null),
-                    SettingEntry(SettingId.ThemePreset, "主题", SettingsText.themePresetText(prefs.themePreset), null),
-                    SettingEntry(SettingId.ApiSource, "接口类别", SettingsText.apiSourceText(prefs.apiSource), null),
-                    SettingEntry(SettingId.UserAgent, "User-Agent", prefs.userAgent.take(60), null),
-                    SettingEntry(SettingId.Ipv4OnlyEnabled, "仅使用 IPv4", if (prefs.ipv4OnlyEnabled) "开" else "关", null),
-                    SettingEntry(SettingId.GaiaVgate, "风控验证", gaiaVgateStatusText(), "播放被拦截后可在此手动完成人机验证"),
-                    SettingEntry(SettingId.ClearCache, "清理缓存", cacheSizeText(), null),
-                    SettingEntry(SettingId.ConfigTransfer, "导入/导出配置", "打开", null),
-                    SettingEntry(SettingId.ClearLogin, "清除登录", loginStatusText(), null),
-                )
+                buildList {
+                    add(SettingEntry(SettingId.ImageQuality, "图片质量", prefs.imageQuality, null))
+                    add(SettingEntry(SettingId.ThemePreset, "主题", SettingsText.themePresetText(prefs.themePreset), null))
+                    if (LauncherIconManager.supportsManualSwitch()) {
+                        add(
+                            SettingEntry(
+                                SettingId.AppIconMode,
+                                "应用图标",
+                                SettingsText.appIconModeText(prefs.appIconMode),
+                                if (LauncherIconManager.supportsAutomaticSwitch(activity)) "可手动选择或跟随系统" else "当前设备支持手动切换",
+                            ),
+                        )
+                    }
+                    add(SettingEntry(SettingId.ApiSource, "接口类别", SettingsText.apiSourceText(prefs.apiSource), null))
+                    add(SettingEntry(SettingId.UserAgent, "User-Agent", prefs.userAgent.take(60), null))
+                    add(SettingEntry(SettingId.Ipv4OnlyEnabled, "仅使用 IPv4", if (prefs.ipv4OnlyEnabled) "开" else "关", null))
+                    add(SettingEntry(SettingId.GaiaVgate, "风控验证", gaiaVgateStatusText(), "播放被拦截后可在此手动完成人机验证"))
+                    add(SettingEntry(SettingId.ClearCache, "清理缓存", cacheSizeText(), null))
+                    add(SettingEntry(SettingId.ConfigTransfer, "导入/导出配置", "打开", null))
+                    add(SettingEntry(SettingId.ClearLogin, "清除登录", loginStatusText(), null))
+                }
 
             "页面设置" ->
                 listOf(

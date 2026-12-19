@@ -1,4 +1,4 @@
-name: Android ARM64 Build
+name: Android Multi-ABI Test Build
 
 on:
   push:
@@ -16,12 +16,32 @@ permissions:
   contents: write
 
 concurrency:
-  group: arm64-public-build-${{ github.ref }}
+  group: multiarch-public-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-arm64:
+  build:
+    name: Build ${{ matrix.architecture }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: arm32
+            gradle_task: assembleArm32Release
+            abi: armeabi-v7a
+            min_sdk: 19
+            release_tag: arm32-latest
+            asset_name: NexaView-arm32-latest.apk
+            manifest_name: NexaView-arm32-latest.json
+          - architecture: arm64
+            gradle_task: assembleArm64Release
+            abi: arm64-v8a
+            min_sdk: 24
+            release_tag: arm64-latest
+            asset_name: NexaView-arm64-latest.apk
+            manifest_name: NexaView-arm64-latest.json
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,14 +72,14 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${RELEASE_KEYSTORE_BASE64:-}" ]]; then
-            echo "RELEASE_KEYSTORE_BASE64 is required for an installable ARM64 APK." >&2
+            echo "RELEASE_KEYSTORE_BASE64 is required for an installable APK." >&2
             exit 1
           fi
           mkdir -p keystore
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > keystore/release.keystore
           test -s keystore/release.keystore
 
-      - name: Build ARM64 release APK
+      - name: Build ${{ matrix.architecture }} release APK
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
@@ -77,10 +97,10 @@ jobs:
             fi
           fi
           version_name="${version_name#v}"
-          if [[ "$version_name" != *-arm64 ]]; then
-            version_name="${version_name}-arm64"
+          if [[ "$version_name" != *-${{ matrix.architecture }} ]]; then
+            version_name="${version_name}-${{ matrix.architecture }}"
           fi
-          clean_version="${version_name%-arm64}"
+          clean_version="${version_name%-${{ matrix.architecture }}}"
           if [[ ! "$clean_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             echo "Invalid semantic version: $clean_version" >&2
             exit 1
@@ -94,19 +114,18 @@ jobs:
           version_code=$((base_version_code * 1000 + test_build_number))
           commit_short="${GITHUB_SHA:0:7}"
           test_version_name="${version_name}-test.${test_build_number}-${commit_short}"
-          echo "ARM64_VERSION_NAME=${test_version_name}" >> "$GITHUB_ENV"
-          echo "ARM64_VERSION_CODE=${version_code}" >> "$GITHUB_ENV"
-          echo "ARM64_TEST_BUILD_NUMBER=${test_build_number}" >> "$GITHUB_ENV"
-          ./gradlew :app:assembleArm64Release \
+          echo "ARCH_VERSION_NAME=${test_version_name}" >> "$GITHUB_ENV"
+          echo "ARCH_VERSION_CODE=${version_code}" >> "$GITHUB_ENV"
+          echo "ARCH_TEST_BUILD_NUMBER=${test_build_number}" >> "$GITHUB_ENV"
+          ./gradlew :app:${{ matrix.gradle_task }} \
             -PversionName="$test_version_name" \
             -PversionCode="$version_code" \
             -PupdateChannel=test
 
-      - name: Inspect APK
+      - name: Inspect ${{ matrix.architecture }} APK
         run: |
           set -euo pipefail
           apk="$(find app/build/outputs/apk -type f -name '*.apk' | sort | tail -n 1)"
-          test -n "$apk"
           test -s "$apk"
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           aapt="$(command -v aapt2 || true)"
@@ -117,106 +136,92 @@ jobs:
           if [[ -z "$apksigner" && -d "$sdk_root/build-tools" ]]; then
             apksigner="$(find "$sdk_root/build-tools" -name apksigner -perm -u+x | sort -V | tail -n 1 || true)"
           fi
-          echo "aapt2: ${aapt:-missing}"
-          echo "apksigner: ${apksigner:-missing}"
           test -x "$aapt"
           test -x "$apksigner"
-          badging="$RUNNER_TEMP/arm64-badging.txt"
-          "$aapt" dump badging "$apk" > "$badging" || true
+          badging="$RUNNER_TEMP/${{ matrix.architecture }}-badging.txt"
+          "$aapt" dump badging "$apk" > "$badging"
           cat "$badging"
-          grep -F "minSdkVersion:'24'" "$badging"
-          echo "Native libraries in APK:"
-          unzip -Z1 "$apk" | grep '^lib/' || true
-          unzip -l "$apk" | grep -F "lib/arm64-v8a/libijkplayer.so"
-          if unzip -l "$apk" | grep -E "lib/(armeabi-v7a|x86|x86_64)/"; then
-            echo "Unexpected non-ARM64 native library found in ARM64 APK." >&2
+          grep -F "package: name='com.mtga.legacy.nexaview'" "$badging"
+          grep -F "minSdkVersion:'${{ matrix.min_sdk }}'" "$badging"
+          unzip -l "$apk" | grep -F "lib/${{ matrix.abi }}/libijkplayer.so"
+          if unzip -l "$apk" | grep -E "lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/" | grep -v "lib/${{ matrix.abi }}/"; then
+            echo "Unexpected native library found in ${{ matrix.architecture }} APK." >&2
             exit 1
           fi
-
           "$apksigner" verify --verbose "$apk"
           "$apksigner" verify --print-certs "$apk"
-          signature_status="signed"
           apk_sha256="$(sha256sum "$apk" | awk '{print $1}')"
           {
-            echo "## ARM64 APK"
+            echo "## ${{ matrix.architecture }} APK"
             echo
             printf '%s\n' "- Path: $apk"
             printf '%s\n' "- SHA-256: $apk_sha256"
-            printf '%s\n' "- Signature: $signature_status"
-            printf '%s\n' "- ABI: arm64-v8a"
-            printf '%s\n' "- minSdk: 24"
+            printf '%s\n' "- Signature: verified"
+            printf '%s\n' "- ABI: ${{ matrix.abi }}"
+            printf '%s\n' "- minSdk: ${{ matrix.min_sdk }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload ARM64 release APK
+      - name: Upload ${{ matrix.architecture }} APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NexaView-arm64-release-${{ github.sha }}
+          name: NexaView-${{ matrix.architecture }}-test-${{ github.sha }}
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
-      - name: Publish public rolling APK
+      - name: Publish ${{ matrix.architecture }} rolling test release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           apk="$(find app/build/outputs/apk -type f -name '*.apk' | sort | tail -n 1)"
           test -s "$apk"
-
-          release_tag="arm64-latest"
-          asset_name="NexaView-arm64-latest.apk"
-          manifest_name="NexaView-arm64-latest.json"
-          asset_path="$RUNNER_TEMP/$asset_name"
-          manifest_path="$RUNNER_TEMP/$manifest_name"
+          asset_path="$RUNNER_TEMP/${{ matrix.asset_name }}"
+          manifest_path="$RUNNER_TEMP/${{ matrix.manifest_name }}"
           cp "$apk" "$asset_path"
-          apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${release_tag}/${asset_name}?v=${ARM64_VERSION_CODE}"
+          apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ matrix.release_tag }}/${{ matrix.asset_name }}?v=${ARCH_VERSION_CODE}"
           jq -n \
             --arg channel "test" \
-            --arg version_name "${ARM64_VERSION_NAME}" \
-            --argjson version_code "${ARM64_VERSION_CODE}" \
-            --argjson build_number "${ARM64_TEST_BUILD_NUMBER}" \
+            --arg version_name "${ARCH_VERSION_NAME}" \
+            --argjson version_code "${ARCH_VERSION_CODE}" \
+            --argjson build_number "${ARCH_TEST_BUILD_NUMBER}" \
             --arg commit "${GITHUB_SHA}" \
             --arg apk_url "$apk_url" \
-            --arg changelog "测试滚动构建 #${ARM64_TEST_BUILD_NUMBER}，提交 ${GITHUB_SHA:0:7}" \
-            --arg architecture "arm64" \
-            --arg abi "arm64-v8a" \
-            --argjson min_sdk 24 \
+            --arg changelog "测试滚动构建 #${ARCH_TEST_BUILD_NUMBER}，提交 ${GITHUB_SHA:0:7}" \
+            --arg architecture "${{ matrix.architecture }}" \
+            --arg abi "${{ matrix.abi }}" \
+            --argjson min_sdk "${{ matrix.min_sdk }}" \
             '{channel: $channel, version_name: $version_name, version_code: $version_code, build_number: $build_number, commit: $commit, architecture: $architecture, abi: $abi, min_sdk: $min_sdk, apk_url: $apk_url, changelog: $changelog}' \
             > "$manifest_path"
 
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            gh release edit "$release_tag" \
-              --title "NexaView ARM64 测试构建" \
-              --notes "由 ARM64 GitHub Actions 自动更新。这是测试版滚动构建，不属于正式版本。" \
+          if gh release view "${{ matrix.release_tag }}" >/dev/null 2>&1; then
+            gh release edit "${{ matrix.release_tag }}" \
+              --title "NexaView ${{ matrix.architecture }} 测试构建" \
+              --notes "由统一的 ARM32/ARM64 矩阵工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
               --target "$GITHUB_SHA" \
               --prerelease \
               --latest=false
           else
-            gh release create "$release_tag" \
-              --title "NexaView ARM64 测试构建" \
-              --notes "由 ARM64 GitHub Actions 自动更新。这是测试版滚动构建，不属于正式版本。" \
+            gh release create "${{ matrix.release_tag }}" \
+              --title "NexaView ${{ matrix.architecture }} 测试构建" \
+              --notes "由统一的 ARM32/ARM64 矩阵工作流自动更新。这是测试版滚动构建，不属于正式版本。" \
               --prerelease \
               --latest=false \
               --target "$GITHUB_SHA"
           fi
 
-          # Keep the rolling test build out of the repository's stable Latest release.
-          release_id="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${release_tag}" --jq '.id')"
+          release_id="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${{ matrix.release_tag }}" --jq '.id')"
           gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${release_id}" \
             -F prerelease=true \
             -f make_latest=false >/dev/null
-
-          gh release upload "$release_tag" "$asset_path" "$manifest_path" --clobber
-          # Fail the job if the public rolling release does not expose the exact assets
-          # consumed by ApkUpdater. This keeps a successful Action from publishing a stale
-          # or differently named APK that the app cannot download.
-          release_check="$(gh release view "$release_tag" --json isPrerelease,assets \
-            | jq -r --arg apk "$asset_name" --arg manifest "$manifest_name" \
+          gh release upload "${{ matrix.release_tag }}" "$asset_path" "$manifest_path" --clobber
+          release_check="$(gh release view "${{ matrix.release_tag }}" --json isPrerelease,assets \
+            | jq -r --arg apk "${{ matrix.asset_name }}" --arg manifest "${{ matrix.manifest_name }}" \
               '.isPrerelease and ([.assets[].name] | index($apk)) and ([.assets[].name] | index($manifest))')"
           test "$release_check" = true
           {
-            echo "## Public APK"
+            echo "## Public ${{ matrix.architecture }} APK"
             echo
-            echo "- Download: https://github.com/${GITHUB_REPOSITORY}/releases/download/${release_tag}/${asset_name}"
-            echo "- Test manifest: https://github.com/${GITHUB_REPOSITORY}/releases/download/${release_tag}/${manifest_name}"
-            echo "- Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${release_tag}"
+            echo "- Download: https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ matrix.release_tag }}/${{ matrix.asset_name }}"
+            echo "- Test manifest: https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ matrix.release_tag }}/${{ matrix.manifest_name }}"
+            echo "- Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${{ matrix.release_tag }}"
           } >> "$GITHUB_STEP_SUMMARY"
