@@ -3,6 +3,9 @@ name: NexaView Multi-ABI Commit Release
 on:
   push:
     branches: [mtga-api19-main]
+    paths-ignore:
+      - site/**
+      - .github/workflows/pages.yml
   workflow_dispatch:
     inputs:
       version_name:
