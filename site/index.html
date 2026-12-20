@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NexaView：面向 Android TV 和旧设备的第三方电视视频客户端。">
+  <title>NexaView · MTGA-Legacy</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7fb;
+      --card: rgba(255,255,255,.82);
+      --text: #172033;
+      --muted: #5f6b80;
+      --line: rgba(23,32,51,.11);
+      --accent: #5b5ce2;
+      --accent-strong: #4647c8;
+      --shadow: 0 18px 45px rgba(37, 46, 82, .11);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #11131b;
+        --card: rgba(28,31,43,.86);
+        --text: #f3f5ff;
+        --muted: #aeb6ca;
+        --line: rgba(243,245,255,.12);
+        --accent: #9c9dff;
+        --accent-strong: #b5b6ff;
+        --shadow: 0 18px 45px rgba(0,0,0,.28);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% -5%, rgba(116,119,255,.22), transparent 38%),
+        radial-gradient(circle at 90% 5%, rgba(66,211,175,.13), transparent 30%),
+        var(--bg);
+    }
+    .wrap { width: min(1120px, calc(100% - 36px)); margin: 0 auto; }
+    header { padding: 72px 0 44px; }
+    .eyebrow { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .78rem; }
+    h1 { margin: 12px 0 16px; font-size: clamp(2.5rem, 7vw, 5.2rem); line-height: 1.04; letter-spacing: -.055em; }
+    h2 { margin: 0 0 14px; font-size: 1.55rem; letter-spacing: -.02em; }
+    p { margin: 0 0 14px; }
+    .lead { max-width: 720px; color: var(--muted); font-size: 1.15rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; text-decoration: none; font-weight: 700; border: 1px solid var(--line); color: var(--text); background: var(--card); }
+    .button.primary { color: white; border-color: transparent; background: linear-gradient(135deg, var(--accent), var(--accent-strong)); box-shadow: 0 8px 22px rgba(76,78,204,.28); }
+    main { display: grid; gap: 18px; padding-bottom: 54px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .card { padding: 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); backdrop-filter: blur(18px); }
+    .card p, .card li { color: var(--muted); }
+    .card ul { margin: 12px 0 0; padding-left: 20px; }
+    .wide { grid-column: 1 / -1; }
+    .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+    .fact { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; }
+    .fact strong { display: block; font-size: 1.2rem; }
+    .fact span { color: var(--muted); font-size: .9rem; }
+    code { padding: .15em .4em; border-radius: 6px; background: rgba(127,127,127,.14); font-size: .92em; }
+    footer { padding: 24px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
+    a { color: var(--accent); }
+    @media (max-width: 760px) {
+      header { padding-top: 48px; }
+      .grid, .facts { grid-template-columns: 1fr; }
+      .card.wide { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <div class="eyebrow">MTGA-Legacy · Open source project</div>
+    <h1>NexaView</h1>
+    <p class="lead">面向 Android TV、旧电视和遥控器场景的第三方电视视频客户端。项目在 API 19 兼容、现代 Android 设备和局域网调试之间保持清晰的边界。</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/MTGA-Legacy/NexaView/releases">查看 Releases</a>
+      <a class="button" href="https://github.com/MTGA-Legacy/NexaView">浏览源代码</a>
+    </div>
+    <div class="facts">
+      <div class="fact"><strong>Android 4.4+</strong><span>ARM32 / API 19</span></div>
+      <div class="fact"><strong>Android 7.0+</strong><span>ARM64 与通用版</span></div>
+      <div class="fact"><strong>TV first</strong><span>方向键与大屏布局</span></div>
+      <div class="fact"><strong>MIT + 依赖许可</strong><span>按来源分别保留</span></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="grid">
+      <article class="card">
+        <h2>为电视而做</h2>
+        <p>侧边栏、内容网格、播放器控制和设置页都以遥控器操作为主要输入方式，兼顾触摸设备。</p>
+      </article>
+      <article class="card">
+        <h2>兼容旧设备</h2>
+        <p>ARM32 构建面向 Android 4.4（API 19），使用对应的网络与播放器兼容层；ARM64 和通用版面向 Android 7.0 及以上。</p>
+      </article>
+      <article class="card">
+        <h2>可诊断、可维护</h2>
+        <p>应用提供局域网网页遥控器和开发者诊断面板，可读取页面、焦点、播放器事件和日志。</p>
+      </article>
+      <article class="card wide">
+        <h2>构建变体</h2>
+        <ul>
+          <li><strong>ARM32：</strong><code>armeabi-v7a</code>，最低 API 19，适合 Android 4.4 电视。</li>
+          <li><strong>ARM64：</strong><code>arm64-v8a</code>，最低 API 24，适合 Android 7.0 及以上设备。</li>
+          <li><strong>通用版：</strong>同时包含 <code>armeabi-v7a</code> 和 <code>arm64-v8a</code>，最低 API 24。</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h2>网页遥控器</h2>
+        <p>在电视端打开网页遥控器后，可用手机发送方向键、播放、音量和文字输入命令。</p>
+      </article>
+      <article class="card">
+        <h2>外观与设置</h2>
+        <p>支持深色、浅色以及跟随系统或时间的自动模式，并根据设备能力处理桌面图标切换。</p>
+      </article>
+      <article class="card">
+        <h2>下载</h2>
+        <p>当前请从 GitHub Releases 手动下载与你的处理器和 Android 版本匹配的 APK。自动更新页面和清单仍在整理中。</p>
+      </article>
+      <article class="card wide">
+        <h2>来源、许可证与免责声明</h2>
+        <p>NexaView 由 MTGA-Legacy 社区独立维护，早期实现参考了 <a href="https://github.com/cat3399/blbl">cat3399/blbl</a> 及其他公开项目。项目与任何视频平台没有隶属、授权、代理或官方代表关系。</p>
+        <p>网络接口、登录流程、视频地址、内容版权和平台规则由第三方服务控制，可能随时变化。用户应遵守所在地法律、平台规则、账号协议、版权要求和各依赖的开源许可证。应用按“现状”提供，不保证所有设备、系统版本、网络环境或内容都能正常工作。</p>
+        <p>请妥善保管账号、Cookie、二维码登录信息、日志和局域网遥控器令牌。网页遥控器和开发者模式只应在可信局域网使用。</p>
+        <p><a href="https://github.com/MTGA-Legacy/NexaView/blob/mtga-api19-main/LICENSE-MTGA-ORIGINAL.md">原创部分许可证</a> · <a href="https://github.com/MTGA-Legacy/NexaView/blob/mtga-api19-main/THIRD_PARTY_NOTICES.md">第三方声明</a></p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="wrap">NexaView · MTGA-Legacy · 页面内容随项目版本更新。</footer>
+</body>
+</html>
