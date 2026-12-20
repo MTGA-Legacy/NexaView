@@ -1,9 +1,9 @@
 {
-  \"name\": \"basic-diagnostic\",
-  \"steps\": [
-    {\"action\": \"debug_action\", \"value\": \"diagnostic_ping\"},
-    {\"sleep\": 0.1},
-    {\"action\": \"debug_action\", \"value\": \"up\"},
-    {\"action\": \"debug_action\", \"value\": \"down\"}
+  "name": "basic-diagnostic",
+  "steps": [
+    {"action": "debug_action", "value": "diagnostic_ping"},
+    {"sleep": 0.1},
+    {"action": "debug_action", "value": "up"},
+    {"action": "debug_action", "value": "down"}
   ]
 }

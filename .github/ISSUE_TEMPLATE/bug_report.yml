@@ -73,7 +73,7 @@ body:
     id: log-file
     attributes:
       label: 6. (可选) 日志文件名
-      description: 可在“设置 -> 关于应用”上传或导出日志，将成功结果中的文件名填在这里。
-      placeholder: 例如：上传成功后显示的 .zip 文件名
+      description: 可在“设置 -> 关于应用”导出日志后手动分享，并在这里说明文件名。
+      placeholder: 例如：导出后手动分享的 .zip 文件名
     validations:
       required: false

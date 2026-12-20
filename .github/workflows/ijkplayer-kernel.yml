@@ -17,7 +17,7 @@ jobs:
     env:
       AAR_PATH: app/libs/ijkplayer-cmake-release.aar
       KEY_ROOT: nexaview/ijkplayer
-      PUBLIC_BASE_URL: https://cat3399.top/blbl/ijkplayer
+      PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || vars.R2_PUBLIC_BASE_URL }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID || vars.R2_ACCOUNT_ID }}
@@ -38,7 +38,7 @@ jobs:
           fi
 
           missing=()
-          for name in R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_ACCOUNT_ID R2_BUCKET; do
+          for name in R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_ACCOUNT_ID R2_BUCKET PUBLIC_BASE_URL; do
             if [[ -z "${!name:-}" ]]; then
               missing+=("$name")
             fi
