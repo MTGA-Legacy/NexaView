@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - site/**
       - .github/workflows/pages.yml
+      - .github/workflows/android-multiarch-build.yml
   workflow_dispatch:
     inputs:
       version_name:
