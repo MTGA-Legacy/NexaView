@@ -76,7 +76,14 @@ jobs:
           version="${INPUT_VERSION_NAME:-}"
           if [[ -z "$version" || "$version" == ci ]]; then version="$(sed -nE 's/^##[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CHANGELOG.md | head -n 1)"; fi
           version="${version#v}"
-          [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]
+          if [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            version_major="${BASH_REMATCH[1]}"
+            version_minor="${BASH_REMATCH[2]}"
+            version_patch="${BASH_REMATCH[3]}"
+          else
+            echo "Invalid version: $version" >&2
+            exit 1
+          fi
           subject="$(git log -1 --format=%s "$GITHUB_SHA")"
           if [[ -n "${INPUT_CHANNEL:-}" ]]; then
             channel="$INPUT_CHANNEL"
@@ -88,7 +95,7 @@ jobs:
             channel=test
           fi
           [[ "$channel" == test || "$channel" == formal ]]
-          base_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
+          base_code=$((10#$version_major * 1000000 + 10#$version_minor * 1000 + 10#$version_patch))
           # Use the commit's first-parent index so rerunning this workflow for
           # the same commit keeps the same APK version and Release tag.
           build_number="$(git rev-list --count --first-parent "$GITHUB_SHA")"
@@ -155,7 +162,14 @@ jobs:
           version="${INPUT_VERSION_NAME:-}"
           if [[ -z "$version" || "$version" == ci ]]; then version="$(curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/CHANGELOG.md" | sed -nE 's/^##[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1)"; fi
           version="${version#v}"
-          [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]
+          if [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            version_major="${BASH_REMATCH[1]}"
+            version_minor="${BASH_REMATCH[2]}"
+            version_patch="${BASH_REMATCH[3]}"
+          else
+            echo "Invalid version: $version" >&2
+            exit 1
+          fi
           subject="$(git log -1 --format=%s "$GITHUB_SHA")"
           if [[ -n "${INPUT_CHANNEL:-}" ]]; then
             channel="$INPUT_CHANNEL"
@@ -165,7 +179,7 @@ jobs:
             channel=test
           fi
           [[ "$channel" == test || "$channel" == formal ]]
-          base_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
+          base_code=$((10#$version_major * 1000000 + 10#$version_minor * 1000 + 10#$version_patch))
           build_number="$(git rev-list --count --first-parent "$GITHUB_SHA")"
           [[ "$build_number" -gt 0 && "$build_number" -lt 1000 ]]
           version_code=$((base_code * 1000 + build_number))
