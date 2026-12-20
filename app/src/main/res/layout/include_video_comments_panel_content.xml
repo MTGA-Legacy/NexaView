@@ -36,7 +36,7 @@
             android:paddingEnd="@dimen/player_comment_sort_chip_padding_h"
             android:paddingTop="@dimen/player_comment_sort_chip_padding_v"
             android:paddingBottom="@dimen/player_comment_sort_chip_padding_v"
-            android:stateListAnimator="@animator/blbl_focus_scale"
+            android:stateListAnimator="@animator/nexaview_focus_scale"
             android:text="@string/player_comment_sort_hot"
             android:textColor="?attr/colorOnSurface"
             android:textSize="@dimen/player_comment_sort_chip_text_size" />
@@ -56,7 +56,7 @@
             android:paddingEnd="@dimen/player_comment_sort_chip_padding_h"
             android:paddingTop="@dimen/player_comment_sort_chip_padding_v"
             android:paddingBottom="@dimen/player_comment_sort_chip_padding_v"
-            android:stateListAnimator="@animator/blbl_focus_scale"
+            android:stateListAnimator="@animator/nexaview_focus_scale"
             android:text="@string/player_comment_sort_new"
             android:textColor="?attr/colorOnSurface"
             android:textSize="@dimen/player_comment_sort_chip_text_size" />

@@ -9,11 +9,11 @@
     android:layout_marginEnd="@dimen/following_item_margin_h"
     android:clickable="true"
     android:focusable="true"
-    android:stateListAnimator="@animator/blbl_focus_scale"
+    android:stateListAnimator="@animator/nexaview_focus_scale"
     app:cardBackgroundColor="@android:color/transparent"
     app:cardCornerRadius="10dp"
     app:cardElevation="0dp"
-    app:strokeColor="?attr/blblFocusStrokeFocusOnlyColor"
+    app:strokeColor="?attr/nexaviewFocusStrokeFocusOnlyColor"
     app:strokeWidth="2dp">
 
     <LinearLayout
@@ -29,7 +29,7 @@
             android:layout_width="@dimen/following_selected_width"
             android:layout_height="@dimen/following_selected_height"
             android:layout_marginEnd="@dimen/following_selected_margin_end"
-            android:background="?attr/blblAccent"
+            android:background="?attr/nexaviewAccent"
             android:visibility="gone" />
 
         <FrameLayout
@@ -42,7 +42,7 @@
                 android:layout_height="match_parent"
                 android:contentDescription="@string/app_name"
                 android:src="@android:drawable/sym_def_app_icon"
-                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular" />
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular" />
 
             <View
                 android:id="@+id/v_avatar_update_dot"

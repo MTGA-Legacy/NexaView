@@ -52,7 +52,7 @@
                     android:importantForAccessibility="no"
                     android:scaleType="centerCrop"
                     android:src="@android:drawable/sym_def_app_icon"
-                    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular"
                     app:strokeColor="#80FFFFFF"
                     app:strokeWidth="1dp" />
 

@@ -3,7 +3,7 @@
     android:id="@+id/tv_key_capture"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/blblFocusBgRound"
+    android:background="?attr/nexaviewFocusBgRound"
     android:clickable="true"
     android:focusable="true"
     android:focusableInTouchMode="true"

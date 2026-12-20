@@ -10,18 +10,18 @@
     <!-- Theme preset support (non-player scope). -->
     <!-- Some layouts rely on Material's `?attr/colorBackground`. Define it locally for safety. -->
     <attr name="colorBackground" format="color" />
-    <attr name="blblPageBackdrop" format="reference|color" />
-    <attr name="blblContentBackground" format="reference|color" />
-    <attr name="blblDialogSurface" format="color" />
-    <attr name="blblOnPageBackdrop" format="color" />
-    <attr name="blblOnPageBackdropSecondary" format="color" />
-    <attr name="blblAccent" format="color" />
-    <attr name="blblAccentContainer" format="color" />
-    <attr name="blblAccentWeak" format="color" />
-    <attr name="blblAccentPressed" format="color" />
+    <attr name="nexaviewPageBackdrop" format="reference|color" />
+    <attr name="nexaviewContentBackground" format="reference|color" />
+    <attr name="nexaviewDialogSurface" format="color" />
+    <attr name="nexaviewOnPageBackdrop" format="color" />
+    <attr name="nexaviewOnPageBackdropSecondary" format="color" />
+    <attr name="nexaviewAccent" format="color" />
+    <attr name="nexaviewAccentContainer" format="color" />
+    <attr name="nexaviewAccentWeak" format="color" />
+    <attr name="nexaviewAccentPressed" format="color" />
 
-    <attr name="blblFocusBgRound" format="reference" />
-    <attr name="blblFocusListSelectorRound" format="reference" />
-    <attr name="blblFocusStrokeColor" format="reference|color" />
-    <attr name="blblFocusStrokeFocusOnlyColor" format="reference|color" />
+    <attr name="nexaviewFocusBgRound" format="reference" />
+    <attr name="nexaviewFocusListSelectorRound" format="reference" />
+    <attr name="nexaviewFocusStrokeColor" format="reference|color" />
+    <attr name="nexaviewFocusStrokeFocusOnlyColor" format="reference|color" />
 </resources>

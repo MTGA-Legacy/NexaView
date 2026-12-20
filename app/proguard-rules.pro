@@ -11,7 +11,7 @@
 
 # Keep known generated packages too. This covers generated outer classes and
 # grpc descriptors that do not themselves extend GeneratedMessageLite.
--keep class blbl.cat3399.proto.** { *; }
+-keep class com.mtga.legacy.nexaview.proto.** { *; }
 -keep class bilibili.** { *; }
 -keep class common.** { *; }
 -keep class **Grpc { *; }

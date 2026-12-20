@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="@dimen/following_grid_item_margin"
-    android:background="?attr/blblFocusBgRound"
+    android:background="?attr/nexaviewFocusBgRound"
     android:clickable="true"
     android:clipChildren="false"
     android:clipToPadding="false"
@@ -12,7 +12,7 @@
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="@dimen/following_grid_item_padding"
-    android:stateListAnimator="@animator/blbl_focus_scale">
+    android:stateListAnimator="@animator/nexaview_focus_scale">
 
     <FrameLayout
         android:id="@+id/fl_avatar"
@@ -27,8 +27,8 @@
             android:layout_height="match_parent"
             android:contentDescription="@string/app_name"
             android:src="@android:drawable/sym_def_app_icon"
-            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular"
-            app:strokeColor="?attr/blblFocusStrokeColor"
+            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular"
+            app:strokeColor="?attr/nexaviewFocusStrokeColor"
             app:strokeWidth="2dp" />
 
         <TextView

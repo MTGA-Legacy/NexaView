@@ -14,7 +14,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_margin="20dp"
-        app:cardBackgroundColor="?attr/blblDialogSurface"
+        app:cardBackgroundColor="?attr/nexaviewDialogSurface"
         app:cardCornerRadius="16dp"
         app:cardUseCompatPadding="true">
 
@@ -39,7 +39,7 @@
                     android:layout_height="56dp"
                     android:contentDescription="@string/app_name"
                     android:src="@android:drawable/sym_def_app_icon"
-                    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular" />
+                    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -82,14 +82,14 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:background="?attr/blblFocusBgRound"
+                    android:background="?attr/nexaviewFocusBgRound"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_horizontal"
                     android:orientation="vertical"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
-                    android:stateListAnimator="@animator/blbl_focus_scale">
+                    android:stateListAnimator="@animator/nexaview_focus_scale">
 
                     <TextView
                         android:id="@+id/tv_following"
@@ -116,14 +116,14 @@
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
                     android:layout_marginEnd="6dp"
-                    android:background="?attr/blblFocusBgRound"
+                    android:background="?attr/nexaviewFocusBgRound"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_horizontal"
                     android:orientation="vertical"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
-                    android:stateListAnimator="@animator/blbl_focus_scale">
+                    android:stateListAnimator="@animator/nexaview_focus_scale">
 
                     <TextView
                         android:id="@+id/tv_follower"
@@ -199,7 +199,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                app:indicatorColor="?attr/blblAccent"
+                app:indicatorColor="?attr/nexaviewAccent"
                 app:trackColor="?attr/colorSurface" />
 
             <TextView
@@ -207,13 +207,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp"
-                android:stateListAnimator="@animator/blbl_focus_scale"
+                android:stateListAnimator="@animator/nexaview_focus_scale"
                 android:text="@string/action_switch_account"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="14sp"
@@ -243,13 +243,13 @@
                     android:layout_marginStart="@dimen/focus_safe_padding_h"
                     android:layout_marginEnd="@dimen/focus_safe_padding_h"
                     android:layout_marginTop="8dp"
-                    android:background="?attr/blblFocusBgRound"
+                    android:background="?attr/nexaviewFocusBgRound"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
                     android:paddingTop="10dp"
                     android:paddingBottom="10dp"
-                    android:stateListAnimator="@animator/blbl_focus_scale"
+                    android:stateListAnimator="@animator/nexaview_focus_scale"
                     android:text="@string/action_add_account"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
@@ -261,15 +261,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/blbl_focus_bg_round_danger"
+                android:background="@drawable/nexaview_focus_bg_round_danger"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp"
-                android:stateListAnimator="@animator/blbl_focus_scale"
+                android:stateListAnimator="@animator/nexaview_focus_scale"
                 android:text="@string/action_logout"
-                android:textColor="@color/blbl_red"
+                android:textColor="@color/nexaview_red"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 

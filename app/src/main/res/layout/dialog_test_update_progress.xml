@@ -19,6 +19,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:indeterminate="true"
-        app:indicatorColor="?attr/blblAccent"
+        app:indicatorColor="?attr/nexaviewAccent"
         app:trackColor="?attr/colorSurface" />
 </LinearLayout>

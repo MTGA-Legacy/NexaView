@@ -9,7 +9,7 @@
     app:cardBackgroundColor="#1AFFFFFF"
     app:cardCornerRadius="12dp"
     app:cardElevation="0dp"
-    app:strokeColor="?attr/blblFocusStrokeColor"
+    app:strokeColor="?attr/nexaviewFocusStrokeColor"
     app:strokeWidth="2dp">
 
     <LinearLayout

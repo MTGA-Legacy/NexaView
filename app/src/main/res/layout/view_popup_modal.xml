@@ -13,10 +13,10 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_margin="20dp"
-        app:cardBackgroundColor="?attr/blblDialogSurface"
+        app:cardBackgroundColor="?attr/nexaviewDialogSurface"
         app:cardCornerRadius="16dp">
 
-        <blbl.cat3399.core.ui.popup.PopupModalLayout
+        <com.mtga.legacy.nexaview.core.ui.popup.PopupModalLayout
             android:id="@+id/container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -56,6 +56,6 @@
                 android:orientation="horizontal"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp" />
-        </blbl.cat3399.core.ui.popup.PopupModalLayout>
+        </com.mtga.legacy.nexaview.core.ui.popup.PopupModalLayout>
     </com.google.android.material.card.MaterialCardView>
 </FrameLayout>

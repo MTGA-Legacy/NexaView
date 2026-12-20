@@ -9,7 +9,7 @@
     app:cardBackgroundColor="@android:color/transparent"
     app:cardCornerRadius="10dp"
     app:cardElevation="0dp"
-    app:strokeColor="?attr/blblFocusStrokeColor"
+    app:strokeColor="?attr/nexaviewFocusStrokeColor"
     app:strokeWidth="2dp"
     app:cardUseCompatPadding="false">
 
@@ -183,7 +183,7 @@
                 android:shadowDx="0"
                 android:shadowDy="1"
                 android:shadowRadius="2"
-                android:textColor="@color/blbl_text_on_media"
+                android:textColor="@color/nexaview_text_on_media"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:visibility="gone"
@@ -203,7 +203,7 @@
                 android:shadowDx="0"
                 android:shadowDy="1"
                 android:shadowRadius="2"
-                android:textColor="@color/blbl_text_on_media"
+                android:textColor="@color/nexaview_text_on_media"
                 android:textSize="@dimen/video_card_stat_text_size"
                 android:textStyle="bold"
                 android:visibility="gone"
@@ -242,7 +242,7 @@
                 android:shadowDx="0"
                 android:shadowDy="1"
                 android:shadowRadius="2"
-                android:textColor="@color/blbl_text_on_media"
+                android:textColor="@color/nexaview_text_on_media"
                 android:textSize="@dimen/video_card_duration_text_size"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
@@ -260,7 +260,7 @@
                 android:shadowDx="0"
                 android:shadowDy="1"
                 android:shadowRadius="2"
-                android:textColor="@color/blbl_text_on_media"
+                android:textColor="@color/nexaview_text_on_media"
                 android:textSize="@dimen/video_card_duration_text_size"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -296,7 +296,7 @@
                     android:shadowDx="0"
                     android:shadowDy="1"
                     android:shadowRadius="2"
-                    android:textColor="@color/blbl_text_on_media"
+                    android:textColor="@color/nexaview_text_on_media"
                     android:textSize="@dimen/video_card_stat_text_size" />
 
                 <ImageView
@@ -317,7 +317,7 @@
                     android:shadowDx="0"
                     android:shadowDy="1"
                     android:shadowRadius="2"
-                    android:textColor="@color/blbl_text_on_media"
+                    android:textColor="@color/nexaview_text_on_media"
                     android:textSize="@dimen/video_card_stat_text_size" />
 
             </LinearLayout>

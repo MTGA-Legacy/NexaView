@@ -1277,16 +1277,14 @@ class MainActivity : BaseActivity(), SidebarFocusHost, RemoteCommandHost {
         if (position < 0 || position >= navAdapter.itemCount) return false
         clearPendingSidebarCollapseAfterMainFocus()
         setSidebarExpanded(expanded = true)
-        binding.recyclerSidebar.post {
-            val vh = binding.recyclerSidebar.findViewHolderForAdapterPosition(position)
-            if (vh != null) {
-                vh.itemView.requestFocus()
-                return@post
-            }
-            binding.recyclerSidebar.scrollToPosition(position)
-            binding.recyclerSidebar.post {
-                binding.recyclerSidebar.findViewHolderForAdapterPosition(position)?.itemView?.requestFocus()
-            }
+        val recycler = binding.recyclerSidebar
+        recycler.findViewHolderForAdapterPosition(position)?.itemView?.let { itemView ->
+            itemView.requestFocus()
+            return true
+        }
+        recycler.scrollToPosition(position)
+        recycler.post {
+            recycler.findViewHolderForAdapterPosition(position)?.itemView?.requestFocus()
         }
         return true
     }

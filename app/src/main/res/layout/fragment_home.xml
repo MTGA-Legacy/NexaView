@@ -3,11 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/blblPageBackdrop">
+    android:background="?attr/nexaviewPageBackdrop">
 
-    <blbl.cat3399.core.ui.UserScaleTabLayout
+    <com.mtga.legacy.nexaview.core.ui.UserScaleTabLayout
         android:id="@+id/tab_layout"
-        style="@style/Widget.Blbl.TabLayout"
+        style="@style/Widget.NexaView.TabLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginEnd="12dp"
@@ -26,7 +26,7 @@
         android:format24Hour="HH:mm"
         android:gravity="center_vertical"
         android:includeFontPadding="false"
-        android:textColor="?attr/blblOnPageBackdrop"
+        android:textColor="?attr/nexaviewOnPageBackdrop"
         android:textSize="22sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/tab_layout"
@@ -37,7 +37,7 @@
         android:id="@+id/view_pager"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="?attr/blblContentBackground"
+        android:background="?attr/nexaviewContentBackground"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

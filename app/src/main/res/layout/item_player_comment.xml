@@ -6,10 +6,10 @@
     android:layout_marginBottom="@dimen/player_comment_item_margin_bottom"
     android:clickable="true"
     android:focusable="true"
-    android:stateListAnimator="@animator/blbl_comment_card_focus_scale"
+    android:stateListAnimator="@animator/nexaview_comment_card_focus_scale"
     app:cardBackgroundColor="@android:color/black"
     app:cardCornerRadius="@dimen/player_comment_item_corner_radius"
-    app:strokeColor="?attr/blblFocusStrokeColor"
+    app:strokeColor="?attr/nexaviewFocusStrokeColor"
     app:strokeWidth="@dimen/player_comment_item_stroke_width">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -38,7 +38,7 @@
             android:scaleType="centerCrop"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tv_context_tag"
-            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular" />
+            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular" />
 
         <TextView
             android:id="@+id/tv_user"
@@ -57,7 +57,7 @@
             app:layout_constraintStart_toEndOf="@id/iv_avatar"
             app:layout_constraintTop_toTopOf="@id/iv_avatar" />
 
-        <blbl.cat3399.feature.video.comment.VideoCommentLevelView
+        <com.mtga.legacy.nexaview.feature.video.comment.VideoCommentLevelView
             android:id="@+id/view_user_level"
             android:layout_width="wrap_content"
             android:layout_height="@dimen/player_comment_level_height"
@@ -82,7 +82,7 @@
             android:paddingStart="@dimen/player_comment_up_badge_padding_h"
             android:paddingEnd="@dimen/player_comment_up_badge_padding_h"
             android:text="UP"
-            android:textColor="@color/blbl_blue"
+            android:textColor="@color/nexaview_blue"
             android:textSize="@dimen/player_comment_up_badge_text_size"
             android:textStyle="bold"
             android:visibility="gone"
@@ -155,7 +155,7 @@
             android:maxLines="1"
             android:paddingTop="@dimen/player_comment_expand_padding_top"
             android:text="@string/player_comment_expand"
-            android:textColor="@color/blbl_blue"
+            android:textColor="@color/nexaview_blue"
             android:textSize="@dimen/player_comment_meta_text_size"
             android:visibility="gone"
             app:layout_constraintStart_toStartOf="@id/tv_user"
@@ -183,7 +183,7 @@
                 android:focusableInTouchMode="false"
                 android:scaleType="centerCrop"
                 android:visibility="gone"
-                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Rounded" />
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Rounded" />
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/iv_picture_2"
@@ -195,7 +195,7 @@
                 android:focusableInTouchMode="false"
                 android:scaleType="centerCrop"
                 android:visibility="gone"
-                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Rounded" />
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Rounded" />
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/iv_picture_3"
@@ -206,7 +206,7 @@
                 android:focusableInTouchMode="false"
                 android:scaleType="centerCrop"
                 android:visibility="gone"
-                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Rounded" />
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Rounded" />
 
         </LinearLayout>
 
@@ -260,7 +260,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/blbl_blue"
+                android:textColor="@color/nexaview_blue"
                 android:textSize="@dimen/player_comment_meta_text_size"
                 android:visibility="gone" />
 

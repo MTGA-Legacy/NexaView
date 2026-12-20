@@ -1,9 +1,9 @@
 syntax = "proto3";
 
-package blbl.cat3399.dm;
+package com.mtga.legacy.nexaview.dm;
 
 option java_multiple_files = true;
-option java_package = "blbl.cat3399.proto.dm";
+option java_package = "com.mtga.legacy.nexaview.proto.dm";
 
 message DmSegMobileReply {
   repeated DanmakuElem elems = 1;

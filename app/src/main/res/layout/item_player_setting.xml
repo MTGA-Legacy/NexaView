@@ -6,10 +6,10 @@
     android:layout_marginBottom="@dimen/player_setting_item_margin_bottom"
     android:clickable="true"
     android:focusable="true"
-    android:stateListAnimator="@animator/blbl_focus_scale"
+    android:stateListAnimator="@animator/nexaview_focus_scale"
     app:cardBackgroundColor="?attr/colorSurface"
     app:cardCornerRadius="@dimen/player_setting_item_corner_radius"
-    app:strokeColor="?attr/blblFocusStrokeColor"
+    app:strokeColor="?attr/nexaviewFocusStrokeColor"
     app:strokeWidth="@dimen/player_setting_item_stroke_width">
 
     <androidx.constraintlayout.widget.ConstraintLayout

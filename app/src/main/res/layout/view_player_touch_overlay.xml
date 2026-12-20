@@ -19,7 +19,7 @@
         android:layout_height="@dimen/player_touch_lock_button_size"
         android:layout_gravity="start|center_vertical"
         android:layout_marginStart="@dimen/player_touch_lock_margin_start"
-        android:background="?attr/blblFocusBgRound"
+        android:background="?attr/nexaviewFocusBgRound"
         android:contentDescription="@string/player_touch_lock"
         android:focusable="false"
         android:padding="@dimen/player_touch_lock_button_padding"

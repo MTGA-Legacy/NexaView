@@ -7,7 +7,7 @@
     android:layout_marginBottom="2dp"
     android:clickable="true"
     android:focusable="true"
-    android:stateListAnimator="@animator/blbl_focus_scale">
+    android:stateListAnimator="@animator/nexaview_focus_scale">
 
     <TextView
         android:id="@+id/tv_text"

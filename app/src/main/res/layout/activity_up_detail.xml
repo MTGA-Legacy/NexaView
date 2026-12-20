@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/blblPageBackdrop">
+    android:background="?attr/nexaviewPageBackdrop">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar"
@@ -37,8 +37,8 @@
                 android:src="@android:drawable/sym_def_app_icon"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular"
-                app:strokeColor="?attr/blblFocusStrokeColor"
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular"
+                app:strokeColor="?attr/nexaviewFocusStrokeColor"
                 app:strokeWidth="2dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -47,11 +47,11 @@
                 android:layout_height="40dp"
                 android:layout_marginEnd="12dp"
                 android:layout_marginTop="4dp"
-                android:stateListAnimator="@animator/blbl_focus_scale"
+                android:stateListAnimator="@animator/nexaview_focus_scale"
                 android:text="关注"
                 android:textAllCaps="false"
                 app:cornerRadius="20dp"
-                app:strokeColor="?attr/blblFocusStrokeColor"
+                app:strokeColor="?attr/nexaviewFocusStrokeColor"
                 app:strokeWidth="2dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@id/iv_avatar" />
@@ -64,7 +64,7 @@
                 android:layout_marginEnd="12dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="?attr/blblOnPageBackdrop"
+                android:textColor="?attr/nexaviewOnPageBackdrop"
                 android:textSize="20sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@id/btn_follow"
@@ -79,7 +79,7 @@
                 android:layout_marginEnd="12dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="?attr/blblOnPageBackdropSecondary"
+                android:textColor="?attr/nexaviewOnPageBackdropSecondary"
                 android:textSize="14sp"
                 app:layout_constraintEnd_toStartOf="@id/btn_follow"
                 app:layout_constraintStart_toStartOf="@id/tv_name"
@@ -119,7 +119,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="-"
-                        android:textColor="?attr/blblOnPageBackdrop"
+                        android:textColor="?attr/nexaviewOnPageBackdrop"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -130,7 +130,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/up_stat_fans"
-                        android:textColor="?attr/blblOnPageBackdropSecondary"
+                        android:textColor="?attr/nexaviewOnPageBackdropSecondary"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -148,7 +148,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="-"
-                        android:textColor="?attr/blblOnPageBackdrop"
+                        android:textColor="?attr/nexaviewOnPageBackdrop"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -159,7 +159,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/up_stat_likes"
-                        android:textColor="?attr/blblOnPageBackdropSecondary"
+                        android:textColor="?attr/nexaviewOnPageBackdropSecondary"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -176,7 +176,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="-"
-                        android:textColor="?attr/blblOnPageBackdrop"
+                        android:textColor="?attr/nexaviewOnPageBackdrop"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -187,7 +187,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/up_stat_play"
-                        android:textColor="?attr/blblOnPageBackdropSecondary"
+                        android:textColor="?attr/nexaviewOnPageBackdropSecondary"
                         android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -207,21 +207,21 @@
                     android:layout_height="@dimen/sidebar_settings_size"
                     android:layout_marginStart="12dp"
                     android:layout_marginTop="10dp"
-                    android:background="?attr/blblFocusBgRound"
+                    android:background="?attr/nexaviewFocusBgRound"
                     android:contentDescription="@string/search_backspace"
                     android:focusable="true"
                     android:padding="@dimen/sidebar_settings_padding"
                     android:scaleType="fitCenter"
                     app:srcCompat="@drawable/ic_back"
-                    app:tint="?attr/blblOnPageBackdropSecondary"
+                    app:tint="?attr/nexaviewOnPageBackdropSecondary"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.appbar.CollapsingToolbarLayout>
 
-        <blbl.cat3399.core.ui.UserScaleTabLayout
+        <com.mtga.legacy.nexaview.core.ui.UserScaleTabLayout
             android:id="@+id/tab_layout"
-            style="@style/Widget.Blbl.TabLayout"
+            style="@style/Widget.NexaView.TabLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"

@@ -28,7 +28,7 @@
         android:required="false" />
 
     <application
-        android:name=".BlblApp"
+        android:name=".NexaViewApp"
         android:allowBackup="true"
         android:banner="@drawable/tv_banner"
         android:icon="@mipmap/ic_launcher"
@@ -37,7 +37,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
-        android:theme="@style/Theme.Blbl">
+        android:theme="@style/Theme.NexaView">
 
         <activity
             android:name=".feature.player.PlayerActivity"
@@ -92,19 +92,19 @@
             android:name=".ui.SplashDarkActivity"
             android:banner="@drawable/tv_banner"
             android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.Blbl.Launcher.Dark" />
+            android:theme="@style/Theme.NexaView.Launcher.Dark" />
 
         <activity
             android:name=".ui.SplashTvPinkActivity"
             android:banner="@drawable/tv_banner"
             android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.Blbl.Launcher.TvPink" />
+            android:theme="@style/Theme.NexaView.Launcher.TvPink" />
 
         <activity
             android:name=".ui.SplashTvPinkIllustrationActivity"
             android:banner="@drawable/tv_banner"
             android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.Blbl.Launcher.TvPinkIllustration" />
+            android:theme="@style/Theme.NexaView.Launcher.TvPinkIllustration" />
 
         <activity-alias
             android:name=".ui.MainLauncherDarkAlias"

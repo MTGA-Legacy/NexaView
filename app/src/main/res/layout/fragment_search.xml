@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/blblPageBackdrop">
+    android:background="?attr/nexaviewPageBackdrop">
 
     <ImageView
         android:id="@+id/iv_search"
@@ -13,7 +13,7 @@
         android:layout_marginTop="12dp"
         android:contentDescription="@string/tab_search"
         app:srcCompat="@drawable/ic_nav_search"
-        app:tint="?attr/blblOnPageBackdropSecondary"
+        app:tint="?attr/nexaviewOnPageBackdropSecondary"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -23,7 +23,7 @@
         android:layout_height="32dp"
         android:layout_marginStart="12dp"
         android:layout_marginEnd="16dp"
-        android:background="?attr/blblFocusBgRound"
+        android:background="?attr/nexaviewFocusBgRound"
         android:ellipsize="end"
         android:gravity="center_vertical"
         android:includeFontPadding="false"
@@ -34,8 +34,8 @@
         android:paddingEnd="12dp"
         android:paddingTop="2dp"
         android:paddingBottom="2dp"
-        android:textColor="?attr/blblOnPageBackdrop"
-        android:textColorHint="?attr/blblOnPageBackdropSecondary"
+        android:textColor="?attr/nexaviewOnPageBackdrop"
+        android:textColorHint="?attr/nexaviewOnPageBackdropSecondary"
         android:textSize="22sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/iv_search"
@@ -86,11 +86,11 @@
                     android:layout_weight="1"
                     android:clickable="true"
                     android:focusable="true"
-                    android:stateListAnimator="@animator/blbl_focus_scale"
+                    android:stateListAnimator="@animator/nexaview_focus_scale"
                     app:cardBackgroundColor="?attr/colorSurface"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="?attr/blblFocusStrokeColor"
+                    app:strokeColor="?attr/nexaviewFocusStrokeColor"
                     app:strokeWidth="2dp">
 
                     <TextView
@@ -109,11 +109,11 @@
                     android:layout_weight="1"
                     android:clickable="true"
                     android:focusable="true"
-                    android:stateListAnimator="@animator/blbl_focus_scale"
+                    android:stateListAnimator="@animator/nexaview_focus_scale"
                     app:cardBackgroundColor="?attr/colorSurface"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="?attr/blblFocusStrokeColor"
+                    app:strokeColor="?attr/nexaviewFocusStrokeColor"
                     app:strokeWidth="2dp">
 
                     <TextView
@@ -148,11 +148,11 @@
                     android:layout_height="48dp"
                     android:clickable="true"
                     android:focusable="true"
-                    android:stateListAnimator="@animator/blbl_focus_scale"
+                    android:stateListAnimator="@animator/nexaview_focus_scale"
                     app:cardBackgroundColor="?attr/colorSurface"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="?attr/blblFocusStrokeColor"
+                    app:strokeColor="?attr/nexaviewFocusStrokeColor"
                     app:strokeWidth="2dp">
 
                     <TextView
@@ -195,12 +195,12 @@
                 android:layout_marginTop="10dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:stateListAnimator="@animator/blbl_focus_scale"
+                android:stateListAnimator="@animator/nexaview_focus_scale"
                 android:visibility="gone"
                 app:cardBackgroundColor="?attr/colorSurface"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
-                app:strokeColor="?attr/blblFocusStrokeColor"
+                app:strokeColor="?attr/nexaviewFocusStrokeColor"
                 app:strokeWidth="2dp">
 
                 <TextView
@@ -238,9 +238,9 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/iv_search">
 
-        <blbl.cat3399.core.ui.UserScaleTabLayout
+        <com.mtga.legacy.nexaview.core.ui.UserScaleTabLayout
             android:id="@+id/tab_layout"
-            style="@style/Widget.Blbl.TabLayout"
+            style="@style/Widget.NexaView.TabLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
@@ -258,11 +258,11 @@
             android:layout_marginEnd="16dp"
             android:clickable="true"
             android:focusable="true"
-            android:stateListAnimator="@animator/blbl_focus_scale"
+            android:stateListAnimator="@animator/nexaview_focus_scale"
             app:cardBackgroundColor="?attr/colorSurface"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
-            app:strokeColor="?attr/blblFocusStrokeColor"
+            app:strokeColor="?attr/nexaviewFocusStrokeColor"
             app:strokeWidth="2dp"
             app:layout_constraintBaseline_toBaselineOf="@id/tab_layout"
             app:layout_constraintEnd_toEndOf="parent">
@@ -322,7 +322,7 @@
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:text="@string/search_no_results"
-            android:textColor="?attr/blblOnPageBackdropSecondary"
+            android:textColor="?attr/nexaviewOnPageBackdropSecondary"
             android:textSize="16sp"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"

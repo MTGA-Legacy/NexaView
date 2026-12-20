@@ -34,7 +34,7 @@
             android:orientation="horizontal"
             app:layout_constraintGuide_percent="0.875" />
 
-        <blbl.cat3399.feature.video.comment.VideoCommentImageView
+        <com.mtga.legacy.nexaview.feature.video.comment.VideoCommentImageView
             android:id="@+id/iv_comment_image"
             android:layout_width="0dp"
             android:layout_height="0dp"

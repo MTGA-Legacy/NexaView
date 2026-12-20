@@ -27,7 +27,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Rounded" />
+            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Rounded" />
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/iv_cover_poster"
@@ -41,7 +41,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Rounded" />
+            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Rounded" />
 
         <TextView
             android:id="@+id/tv_access_badge_text"
@@ -101,11 +101,11 @@
         android:layout_marginTop="12dp"
         android:clickable="true"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         app:cardBackgroundColor="@android:color/transparent"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintStart_toStartOf="@id/tv_title"
         app:layout_constraintTop_toBottomOf="@id/tv_meta">
@@ -125,7 +125,7 @@
                 android:layout_height="56dp"
                 android:contentDescription="@string/app_name"
                 android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular" />
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular" />
 
             <TextView
                 android:id="@+id/tv_up_name"
@@ -147,7 +147,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="12dp"
-        android:background="?attr/blblFocusBgRound"
+        android:background="?attr/nexaviewFocusBgRound"
         android:clickable="false"
         android:focusable="false"
         android:orientation="vertical"
@@ -155,7 +155,7 @@
         android:paddingTop="4dp"
         android:paddingEnd="6dp"
         android:paddingBottom="4dp"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="@id/tv_title"
         app:layout_constraintTop_toBottomOf="@id/card_up">
@@ -199,12 +199,12 @@
         android:layout_marginTop="12dp"
         android:clickable="true"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         android:visibility="gone"
         app:cardBackgroundColor="@android:color/transparent"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintStart_toStartOf="@id/tv_title"
         app:layout_constraintTop_toBottomOf="@id/chip_group_tags">
@@ -229,17 +229,17 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         android:text="播放"
         android:textSize="22sp"
         android:textAllCaps="false"
         app:cornerRadius="14dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintStart_toStartOf="@id/tv_title"
         app:layout_constraintTop_toBottomOf="@id/card_tab" />
 
-    <blbl.cat3399.feature.player.HoldProgressCardView
+    <com.mtga.legacy.nexaview.feature.player.HoldProgressCardView
         android:id="@+id/btn_like"
         android:layout_width="48dp"
         android:layout_height="48dp"
@@ -247,11 +247,11 @@
         android:clickable="true"
         android:contentDescription="@string/player_btn_comments"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         app:cardBackgroundColor="@android:color/transparent"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintBottom_toBottomOf="@id/btn_play"
         app:layout_constraintStart_toEndOf="@id/btn_play"
@@ -265,7 +265,7 @@
             android:padding="10dp"
             app:srcCompat="@drawable/ic_action_like"
             app:tint="?android:attr/textColorSecondary" />
-    </blbl.cat3399.feature.player.HoldProgressCardView>
+    </com.mtga.legacy.nexaview.feature.player.HoldProgressCardView>
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/btn_coin"
@@ -274,11 +274,11 @@
         android:layout_marginStart="12dp"
         android:clickable="true"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         app:cardBackgroundColor="@android:color/transparent"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintBottom_toBottomOf="@id/btn_like"
         app:layout_constraintStart_toEndOf="@id/btn_like"
@@ -301,11 +301,11 @@
         android:layout_marginStart="12dp"
         android:clickable="true"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         app:cardBackgroundColor="@android:color/transparent"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintBottom_toBottomOf="@id/btn_coin"
         app:layout_constraintStart_toEndOf="@id/btn_coin"
@@ -328,11 +328,11 @@
         android:layout_marginStart="12dp"
         android:clickable="true"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         app:cardBackgroundColor="@android:color/transparent"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintBottom_toBottomOf="@id/btn_fav"
         app:layout_constraintStart_toEndOf="@id/btn_fav"
@@ -362,13 +362,13 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         android:text="@string/my_btn_followed"
         android:textSize="22sp"
         android:textAllCaps="false"
         android:visibility="gone"
         app:cornerRadius="14dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintBottom_toBottomOf="@id/btn_play"
         app:layout_constraintStart_toEndOf="@id/barrier_play_row_end"
@@ -399,12 +399,12 @@
         android:layout_marginStart="10dp"
         android:clickable="true"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         android:visibility="gone"
         app:cardBackgroundColor="?attr/colorSurface"
         app:cardCornerRadius="12dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintStart_toEndOf="@id/tv_parts_header"
         app:layout_constraintTop_toTopOf="@id/tv_parts_header">
@@ -472,12 +472,12 @@
         android:layout_marginStart="10dp"
         android:clickable="true"
         android:focusable="true"
-        android:stateListAnimator="@animator/blbl_focus_scale"
+        android:stateListAnimator="@animator/nexaview_focus_scale"
         android:visibility="gone"
         app:cardBackgroundColor="?attr/colorSurface"
         app:cardCornerRadius="12dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/blblFocusStrokeColor"
+        app:strokeColor="?attr/nexaviewFocusStrokeColor"
         app:strokeWidth="2dp"
         app:layout_constraintStart_toEndOf="@id/tv_season_header"
         app:layout_constraintTop_toTopOf="@id/tv_season_header">

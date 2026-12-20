@@ -9,7 +9,7 @@
     android:clickable="true"
     android:focusable="true"
     android:padding="18dp"
-    android:stateListAnimator="@animator/blbl_focus_scale">
+    android:stateListAnimator="@animator/nexaview_focus_scale">
 
     <TextView
         android:id="@+id/tv_title"

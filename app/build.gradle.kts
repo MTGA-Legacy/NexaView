@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "blbl.cat3399"
+    namespace = "com.mtga.legacy.nexaview"
     compileSdk = 36
 
     fun propOrEnv(name: String): String? {
@@ -34,7 +34,7 @@ android {
     } ?: 1
 
     defaultConfig {
-        // Stable public application id; the source namespace remains internal for this migration.
+        // Stable public application id shared by all architecture variants.
         applicationId = "com.mtga.legacy.nexaview"
         minSdk = 19
         targetSdk = 36
@@ -258,7 +258,7 @@ val checkThemeTokens =
             fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_'
 
             // Match whole resource refs (word boundary) to avoid false positives like
-            // `@color/blbl_text_on_media` or `@drawable/blbl_focus_bg_round_danger`.
+            // `@color/nexaview_text_on_media` or `@drawable/nexaview_focus_bg_round_danger`.
             fun containsWholeToken(line: String, token: String): Boolean {
                 var fromIndex = 0
                 while (true) {
@@ -275,12 +275,12 @@ val checkThemeTokens =
 
             val forbidden =
                 listOf(
-                    "@color/blbl_bg",
-                    "@color/blbl_surface",
-                    "@color/blbl_text",
-                    "@color/blbl_text_secondary",
-                    "@color/blbl_focus_stroke",
-                    "@drawable/blbl_focus_bg_round",
+                    "@color/nexaview_bg",
+                    "@color/nexaview_surface",
+                    "@color/nexaview_text",
+                    "@color/nexaview_text_secondary",
+                    "@color/nexaview_focus_stroke",
+                    "@drawable/nexaview_focus_bg_round",
                 )
 
             val violations = mutableListOf<String>()
@@ -306,8 +306,8 @@ val checkThemeTokens =
                         appendLine("Theme token check failed: layouts must use theme attributes, not fixed palette colors.")
                         appendLine(
                             "Use ?attr/colorOnSurface, ?android:attr/textColorSecondary, ?attr/colorBackground, " +
-                                "?attr/colorSurface, ?attr/blblOnPageBackdrop, ?attr/blblFocusBgRound, " +
-                                "?attr/blblFocusStrokeColor, etc.",
+                                "?attr/colorSurface, ?attr/nexaviewOnPageBackdrop, ?attr/nexaviewFocusBgRound, " +
+                                "?attr/nexaviewFocusStrokeColor, etc.",
                         )
                         appendLine("Violations:")
                         violations.forEach { appendLine("  $it") }

@@ -1,0 +1,11 @@
+package com.mtga.legacy.nexaview.core.tv
+
+import android.view.KeyEvent
+
+object RemoteKeys {
+    fun isRefreshKey(keyCode: Int): Boolean {
+        return keyCode == KeyEvent.KEYCODE_REFRESH ||
+            keyCode == KeyEvent.KEYCODE_F5 ||
+            keyCode == KeyEvent.KEYCODE_MENU
+    }
+}

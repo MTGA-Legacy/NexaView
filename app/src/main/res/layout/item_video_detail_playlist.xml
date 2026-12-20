@@ -8,7 +8,7 @@
     android:ellipsize="end"
     android:maxLines="1"
     android:minWidth="140dp"
-    android:stateListAnimator="@animator/blbl_focus_scale"
+    android:stateListAnimator="@animator/nexaview_focus_scale"
     android:textSize="16sp"
     android:textAllCaps="false"
     app:cornerRadius="20dp" />

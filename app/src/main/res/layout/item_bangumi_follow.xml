@@ -6,11 +6,11 @@
     android:layout_margin="5dp"
     android:clickable="true"
     android:focusable="true"
-    android:stateListAnimator="@animator/blbl_focus_scale"
+    android:stateListAnimator="@animator/nexaview_focus_scale"
     app:cardBackgroundColor="@android:color/transparent"
     app:cardCornerRadius="10dp"
     app:cardElevation="0dp"
-    app:strokeColor="?attr/blblFocusStrokeColor"
+    app:strokeColor="?attr/nexaviewFocusStrokeColor"
     app:strokeWidth="2dp"
     app:cardUseCompatPadding="false">
 

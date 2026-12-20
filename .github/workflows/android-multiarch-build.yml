@@ -77,7 +77,16 @@ jobs:
           if [[ -z "$version" || "$version" == ci ]]; then version="$(sed -nE 's/^##[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CHANGELOG.md | head -n 1)"; fi
           version="${version#v}"
           [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]
-          channel="${INPUT_CHANNEL:-test}"
+          subject="$(git log -1 --format=%s "$GITHUB_SHA")"
+          if [[ -n "${INPUT_CHANNEL:-}" ]]; then
+            channel="$INPUT_CHANNEL"
+          elif [[ "$subject" =~ \[(formal|release)\] ]]; then
+            channel=formal
+          else
+            # Every ordinary push is a test build. Add [formal] or [release]
+            # to the commit subject for a formal build.
+            channel=test
+          fi
           [[ "$channel" == test || "$channel" == formal ]]
           base_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
           # Use the commit's first-parent index so rerunning this workflow for
@@ -147,7 +156,14 @@ jobs:
           if [[ -z "$version" || "$version" == ci ]]; then version="$(curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/CHANGELOG.md" | sed -nE 's/^##[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1)"; fi
           version="${version#v}"
           [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]
-          channel="${INPUT_CHANNEL:-test}"
+          subject="$(git log -1 --format=%s "$GITHUB_SHA")"
+          if [[ -n "${INPUT_CHANNEL:-}" ]]; then
+            channel="$INPUT_CHANNEL"
+          elif [[ "$subject" =~ \[(formal|release)\] ]]; then
+            channel=formal
+          else
+            channel=test
+          fi
           [[ "$channel" == test || "$channel" == formal ]]
           base_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
           build_number="$(git rev-list --count --first-parent "$GITHUB_SHA")"
@@ -156,13 +172,11 @@ jobs:
           short_sha="${GITHUB_SHA:0:7}"
           if [[ "$channel" == test ]]; then
             version_name="${version}-commit.${build_number}-${short_sha}"
-            release_tag="commit-$short_sha"
           else
             version_name="$version"
-            release_tag="v$version"
           fi
-          # The tag is derived only from the commit, so one commit has one Release
-          # even when Actions is rerun.
+          # The tag is always derived from the commit, so one commit has one Release.
+          release_tag="commit-$short_sha"
           manifest="$RUNNER_TEMP/NexaView-update.json"
           arm32="$(find publish -type f -name '*-arm32-api19.apk' | head -n 1)"
           arm64="$(find publish -type f -name '*-arm64.apk' | head -n 1)"
@@ -171,23 +185,19 @@ jobs:
           base_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$release_tag"
           changelog="提交 $short_sha 的 ${channel} 构建"
           jq -n --arg channel "$channel" --arg version_name "$version_name" --argjson version_code "$version_code" --argjson build_number "$build_number" --arg commit "$GITHUB_SHA" --arg changelog "$changelog" --arg arm32_url "$base_url/$(basename "$arm32")" --arg arm64_url "$base_url/$(basename "$arm64")" --arg all_url "$base_url/$(basename "$all_apk")" '{channel:$channel,version_name:$version_name,version_code:$version_code,build_number:$build_number,commit:$commit,changelog:$changelog,assets:{arm32:{architecture:"arm32",abi:"armeabi-v7a",min_sdk:19,apk_url:$arm32_url},arm64:{architecture:"arm64",abi:"arm64-v8a",min_sdk:24,apk_url:$arm64_url},all:{architecture:"all",abi:"armeabi-v7a,arm64-v8a",min_sdk:24,apk_url:$all_url}}}' > "$manifest"
+          latest_flag="--latest=false"
+          if [[ "$channel" == test ]]; then latest_flag="--latest"; fi
           if gh release view "$release_tag" >/dev/null 2>&1; then
             echo "Release $release_tag already exists; updating its assets."
+            gh release edit "$release_tag" --title "NexaView $version_name" "$latest_flag"
           else
             release_args=(
               --title "NexaView $version_name" \
               --notes "同一提交的 ARM32（Android 4.4+）、ARM64（Android 7+）和通用版（Android 7+）${channel}构建。" \
               --target "$GITHUB_SHA"
             )
-            if [[ "$channel" == test ]]; then
-              # GitHub cannot mark a prerelease as Latest. Test Releases are
-              # regular Releases whose manifest identifies the test channel.
-              release_args+=(--latest)
-            else
-              # Formal releases remain selectable by tag and do not replace the
-              # rolling test release shown by the repository's Latest link.
-              release_args+=(--latest=false)
-            fi
+            # Test builds own Latest; formal builds stay available by tag.
+            release_args+=("$latest_flag")
             gh release create "$release_tag" "${release_args[@]}"
           fi
           gh release upload "$release_tag" "$arm32" "$arm64" "$all_apk" "$manifest" --clobber

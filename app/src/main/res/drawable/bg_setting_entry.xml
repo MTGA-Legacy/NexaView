@@ -5,7 +5,7 @@
             <solid android:color="?attr/colorSurface" />
             <stroke
                 android:width="2dp"
-                android:color="?attr/blblFocusStrokeFocusOnlyColor" />
+                android:color="?attr/nexaviewFocusStrokeFocusOnlyColor" />
             <corners android:radius="14dp" />
         </shape>
     </item>
@@ -14,7 +14,7 @@
             <solid android:color="?attr/colorSurface" />
             <stroke
                 android:width="2dp"
-                android:color="?attr/blblFocusStrokeFocusOnlyColor" />
+                android:color="?attr/nexaviewFocusStrokeFocusOnlyColor" />
             <corners android:radius="14dp" />
         </shape>
     </item>

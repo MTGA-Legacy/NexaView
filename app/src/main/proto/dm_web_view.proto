@@ -1,9 +1,9 @@
 syntax = "proto3";
 
-package blbl.cat3399.dmview;
+package com.mtga.legacy.nexaview.dmview;
 
 option java_multiple_files = true;
-option java_package = "blbl.cat3399.proto.dmview";
+option java_package = "com.mtga.legacy.nexaview.proto.dmview";
 
 message DmSegConfig {
   int64 pageSize = 1;

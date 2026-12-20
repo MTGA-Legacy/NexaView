@@ -33,7 +33,7 @@
             android:layout_height="match_parent" />
     </androidx.media3.ui.AspectRatioFrameLayout>
 
-    <blbl.cat3399.feature.player.danmaku.DanmakuView
+    <com.mtga.legacy.nexaview.feature.player.danmaku.DanmakuView
         android:id="@+id/danmaku_view"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -121,7 +121,7 @@
             android:id="@+id/btn_back"
             android:layout_width="@dimen/player_top_button_size"
             android:layout_height="@dimen/player_top_button_size"
-            android:background="?attr/blblFocusBgRound"
+            android:background="?attr/nexaviewFocusBgRound"
             android:focusable="false"
             android:focusableInTouchMode="false"
             android:padding="@dimen/player_top_button_padding"
@@ -256,7 +256,7 @@
             android:id="@+id/btn_settings"
             android:layout_width="@dimen/player_top_button_size"
             android:layout_height="@dimen/player_top_button_size"
-            android:background="?attr/blblFocusBgRound"
+            android:background="?attr/nexaviewFocusBgRound"
             android:focusable="true"
             android:padding="@dimen/player_top_button_padding"
             android:scaleType="fitCenter"
@@ -308,7 +308,7 @@
                 android:layout_height="@dimen/player_up_quick_avatar_size"
                 android:contentDescription="@string/player_up_quick_open_profile"
                 android:src="@android:drawable/sym_def_app_icon"
-                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular"
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular"
                 app:strokeColor="#80FFFFFF"
                 app:strokeWidth="1dp" />
 
@@ -357,11 +357,11 @@
         app:layout_constraintEnd_toEndOf="@id/player_view"
         app:layout_constraintStart_toStartOf="@id/player_view">
 
-        <blbl.cat3399.feature.player.SegmentedSeekBar
+        <com.mtga.legacy.nexaview.feature.player.SegmentedSeekBar
             android:id="@+id/seek_progress"
             android:layout_width="0dp"
             android:layout_height="@dimen/player_seekbar_touch_height"
-            android:background="?attr/blblFocusBgRound"
+            android:background="?attr/nexaviewFocusBgRound"
             android:layout_marginStart="0dp"
             android:layout_marginEnd="0dp"
             android:layout_marginBottom="@dimen/player_seekbar_margin_bottom"
@@ -395,7 +395,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/app_name"
                 android:focusable="true"
                 android:padding="?attr/playerOsdPadTransport"
@@ -409,7 +409,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/app_name"
             android:focusable="true"
             android:padding="?attr/playerOsdPadTransport"
@@ -422,7 +422,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/app_name"
             android:focusable="true"
             android:padding="?attr/playerOsdPadTransport"
@@ -435,7 +435,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:focusable="true"
             android:padding="?attr/playerOsdPadNormal"
             android:scaleType="fitCenter"
@@ -448,7 +448,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/app_name"
                 android:focusable="true"
                 android:padding="?attr/playerOsdPadNormal"
@@ -461,7 +461,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/player_btn_comments"
                 android:focusable="true"
                 android:padding="?attr/playerOsdPadNormal"
@@ -474,7 +474,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/app_name"
                 android:focusable="true"
             android:padding="?attr/playerOsdPadNormal"
@@ -482,12 +482,12 @@
             app:srcCompat="@drawable/ic_player_up"
             app:tint="@color/player_button_tint" />
 
-            <blbl.cat3399.feature.player.HoldProgressImageButton
+            <com.mtga.legacy.nexaview.feature.player.HoldProgressImageButton
                 android:id="@+id/btn_like"
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/app_name"
                 android:focusable="true"
             android:padding="?attr/playerOsdPadSmall"
@@ -501,7 +501,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/app_name"
                 android:focusable="true"
             android:padding="?attr/playerOsdPadSmall"
@@ -515,7 +515,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/app_name"
                 android:focusable="true"
             android:padding="?attr/playerOsdPadSmall"
@@ -529,7 +529,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/player_btn_list_panel"
                 android:focusable="true"
                 android:padding="?attr/playerOsdPadSmall"
@@ -542,7 +542,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/player_btn_detail"
                 android:focusable="true"
                 android:padding="?attr/playerOsdPadSmall"
@@ -556,7 +556,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/player_btn_sponsor_submit"
                 android:focusable="true"
                 android:padding="?attr/playerOsdPadSmall"
@@ -570,7 +570,7 @@
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
                 android:layout_marginEnd="?attr/playerOsdGap"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/app_name"
                 android:focusable="true"
             android:padding="?attr/playerOsdPadSmall"
@@ -582,7 +582,7 @@
                 android:id="@+id/btn_close_player"
                 android:layout_width="?attr/playerOsdButtonTargetSize"
                 android:layout_height="?attr/playerOsdButtonTargetSize"
-                android:background="?attr/blblFocusBgRound"
+                android:background="?attr/nexaviewFocusBgRound"
                 android:contentDescription="@string/player_btn_close_player"
                 android:focusable="true"
                 android:padding="?attr/playerOsdPadSmall"
@@ -606,7 +606,7 @@
             app:layout_constraintTop_toTopOf="@id/controls_row" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <blbl.cat3399.feature.player.SegmentedProgressBar
+    <com.mtga.legacy.nexaview.feature.player.SegmentedProgressBar
         android:id="@+id/progress_persistent_bottom"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="0dp"
@@ -638,7 +638,7 @@
         app:layout_constraintEnd_toEndOf="@id/player_view"
         app:layout_constraintStart_toStartOf="@id/player_view">
 
-        <blbl.cat3399.feature.player.SegmentedProgressBar
+        <com.mtga.legacy.nexaview.feature.player.SegmentedProgressBar
             android:id="@+id/progress_seek_osd"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="0dp"
@@ -683,7 +683,7 @@
         app:barrierDirection="top"
         app:constraint_referenced_ids="bottom_bar,seek_osd_container" />
 
-    <blbl.cat3399.feature.player.VideoShotPreviewView
+    <com.mtga.legacy.nexaview.feature.player.VideoShotPreviewView
         android:id="@+id/video_shot_preview"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -941,7 +941,7 @@
             android:paddingEnd="10dp"
             android:paddingBottom="8dp">
 
-            <blbl.cat3399.feature.player.SponsorSubmitThumbnailStripView
+            <com.mtga.legacy.nexaview.feature.player.SponsorSubmitThumbnailStripView
                 android:id="@+id/sponsor_submit_thumbnails"
                 android:layout_width="0dp"
                 android:layout_height="@dimen/player_sponsor_submit_thumb_height"
@@ -964,7 +964,7 @@
                 app:layout_constraintStart_toEndOf="@id/sponsor_submit_button_row"
                 app:layout_constraintTop_toTopOf="@id/sponsor_submit_button_row" />
 
-            <blbl.cat3399.feature.player.SponsorSubmitTimelineView
+            <com.mtga.legacy.nexaview.feature.player.SponsorSubmitTimelineView
                 android:id="@+id/sponsor_submit_timeline"
                 android:layout_width="0dp"
                 android:layout_height="@dimen/player_sponsor_submit_timeline_height"
@@ -992,12 +992,12 @@
                     android:layout_height="@dimen/player_sponsor_submit_button_height"
                     android:focusable="true"
                     android:minWidth="@dimen/player_sponsor_submit_button_min_width"
-                    android:stateListAnimator="@animator/blbl_focus_scale"
+                    android:stateListAnimator="@animator/nexaview_focus_scale"
                     android:text="@string/player_sponsor_submit_upload"
                     android:textAllCaps="false"
                     android:textSize="17sp"
                     app:cornerRadius="12dp"
-                    app:strokeColor="?attr/blblFocusStrokeColor"
+                    app:strokeColor="?attr/nexaviewFocusStrokeColor"
                     app:strokeWidth="2dp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -1007,12 +1007,12 @@
                     android:layout_marginStart="12dp"
                     android:focusable="true"
                     android:minWidth="@dimen/player_sponsor_submit_button_min_width"
-                    android:stateListAnimator="@animator/blbl_focus_scale"
+                    android:stateListAnimator="@animator/nexaview_focus_scale"
                     android:text="@string/player_sponsor_submit_delete"
                     android:textAllCaps="false"
                     android:textSize="17sp"
                     app:cornerRadius="12dp"
-                    app:strokeColor="?attr/blblFocusStrokeColor"
+                    app:strokeColor="?attr/nexaviewFocusStrokeColor"
                     app:strokeWidth="2dp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -1022,12 +1022,12 @@
                     android:layout_marginStart="12dp"
                     android:focusable="true"
                     android:minWidth="@dimen/player_sponsor_submit_button_min_width"
-                    android:stateListAnimator="@animator/blbl_focus_scale"
+                    android:stateListAnimator="@animator/nexaview_focus_scale"
                     android:text="@string/player_sponsor_submit_close"
                     android:textAllCaps="false"
                     android:textSize="17sp"
                     app:cornerRadius="12dp"
-                    app:strokeColor="?attr/blblFocusStrokeColor"
+                    app:strokeColor="?attr/nexaviewFocusStrokeColor"
                     app:strokeWidth="2dp" />
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -1067,7 +1067,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/player_info_intro"
-                    android:textColor="@color/blbl_pink"
+                    android:textColor="@color/nexaview_pink"
                     android:textSize="@dimen/player_info_tab_text_size"
                     android:textStyle="bold" />
 
@@ -1122,7 +1122,7 @@
                             android:layout_height="@dimen/player_info_avatar_size"
                             android:contentDescription="@string/player_up_quick_open_profile"
                             android:src="@android:drawable/sym_def_app_icon"
-                            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular"
+                            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular"
                             app:strokeColor="#80FFFFFF"
                             app:strokeWidth="1dp" />
 
@@ -1158,7 +1158,7 @@
                             android:id="@+id/btn_player_info_follow"
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
-                            android:background="?attr/blblFocusBgRound"
+                            android:background="?attr/nexaviewFocusBgRound"
                             android:gravity="center"
                             android:minWidth="@dimen/player_info_follow_min_width"
                             android:paddingStart="@dimen/player_info_follow_padding_h"
@@ -1213,7 +1213,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:background="?attr/blblFocusBgRound"
+                            android:background="?attr/nexaviewFocusBgRound"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:paddingStart="@dimen/player_info_action_padding_h"
@@ -1243,7 +1243,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:background="?attr/blblFocusBgRound"
+                            android:background="?attr/nexaviewFocusBgRound"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:paddingStart="@dimen/player_info_action_padding_h"
@@ -1273,7 +1273,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:background="?attr/blblFocusBgRound"
+                            android:background="?attr/nexaviewFocusBgRound"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:paddingStart="@dimen/player_info_action_padding_h"

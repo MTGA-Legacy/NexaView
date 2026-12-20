@@ -36,7 +36,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/player_info_intro"
-                    android:textColor="@color/blbl_pink"
+                    android:textColor="@color/nexaview_pink"
                     android:textSize="@dimen/player_info_tab_text_size"
                     android:textStyle="bold" />
 
@@ -91,7 +91,7 @@
                             android:layout_height="@dimen/player_info_avatar_size"
                             android:contentDescription="@string/player_up_quick_open_profile"
                             android:src="@android:drawable/sym_def_app_icon"
-                            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_Blbl_Circular"
+                            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay_NexaView_Circular"
                             app:strokeColor="#80FFFFFF"
                             app:strokeWidth="1dp" />
 
@@ -127,7 +127,7 @@
                             android:id="@+id/btn_player_info_follow"
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
-                            android:background="?attr/blblFocusBgRound"
+                            android:background="?attr/nexaviewFocusBgRound"
                             android:gravity="center"
                             android:minWidth="@dimen/player_info_follow_min_width"
                             android:paddingStart="@dimen/player_info_follow_padding_h"
@@ -182,7 +182,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:background="?attr/blblFocusBgRound"
+                            android:background="?attr/nexaviewFocusBgRound"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:paddingStart="@dimen/player_info_action_padding_h"
@@ -212,7 +212,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:background="?attr/blblFocusBgRound"
+                            android:background="?attr/nexaviewFocusBgRound"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:paddingStart="@dimen/player_info_action_padding_h"
@@ -242,7 +242,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:background="?attr/blblFocusBgRound"
+                            android:background="?attr/nexaviewFocusBgRound"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:paddingStart="@dimen/player_info_action_padding_h"
@@ -423,7 +423,7 @@
                     android:paddingEnd="@dimen/player_comment_sort_chip_padding_h"
                     android:paddingTop="@dimen/player_comment_sort_chip_padding_v"
                     android:paddingBottom="@dimen/player_comment_sort_chip_padding_v"
-                    android:stateListAnimator="@animator/blbl_focus_scale"
+                    android:stateListAnimator="@animator/nexaview_focus_scale"
                     android:text="@string/player_comment_sort_hot"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="@dimen/player_comment_sort_chip_text_size" />
@@ -443,7 +443,7 @@
                     android:paddingEnd="@dimen/player_comment_sort_chip_padding_h"
                     android:paddingTop="@dimen/player_comment_sort_chip_padding_v"
                     android:paddingBottom="@dimen/player_comment_sort_chip_padding_v"
-                    android:stateListAnimator="@animator/blbl_focus_scale"
+                    android:stateListAnimator="@animator/nexaview_focus_scale"
                     android:text="@string/player_comment_sort_new"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="@dimen/player_comment_sort_chip_text_size" />
