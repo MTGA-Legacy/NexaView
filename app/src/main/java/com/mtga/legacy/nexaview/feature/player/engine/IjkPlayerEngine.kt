@@ -2,6 +2,8 @@ package com.mtga.legacy.nexaview.feature.player.engine
 
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.Surface
 import androidx.media3.common.Player
@@ -315,7 +317,9 @@ internal class IjkPlayerEngine(
         val vod = source as? PlaybackSource.Vod ?: return
         val positionMs = vod.initialPositionMs?.takeIf { it > 0L } ?: return
         if (vod.playable is Playable.Dash) {
-            pendingSeekMs = null
+            // seek-at-start 是首选；但部分 dashdec 路径会忽略它（重载后从头播放），
+            // 所以同时留一个 pendingSeek，在 onPrepared 时再显式 seek 一次兜底。
+            pendingSeekMs = positionMs
             runCatching {
                 p.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "seek-at-start", positionMs)
             }.onSuccess {
@@ -481,7 +485,7 @@ internal class IjkPlayerEngine(
                     buffering = false
                     preparing = false
                     val preparedSeekMs = pendingSeekMs?.coerceAtLeast(0L)
-                    if (preparedSeekMs != null) {
+                    if (preparedSeekMs != null && visibleSeekPositionMs == null) {
                         markVisibleSeekPosition(preparedSeekMs, clearsOnFirstFrame = false)
                     }
                     updateState(Player.STATE_READY)
@@ -491,6 +495,7 @@ internal class IjkPlayerEngine(
                         pendingSeekMs = null
                         runCatching { p.seekTo(target) }
                             .onFailure { clearVisibleSeekPosition() }
+                        verifySeekLandedLater(p, target)
                     }
                     syncPlayWhenReadyToNative(p)
                 },
@@ -748,6 +753,25 @@ internal class IjkPlayerEngine(
             }
     }
 
+    private val mainHandler: Handler = Handler(Looper.getMainLooper())
+
+    /** onPrepared 里发出的 seek 若被 dashdec 丢掉，1.5s 后按真实位置再补一次。 */
+    private fun verifySeekLandedLater(p: IjkMediaPlayer, targetMs: Long) {
+        mainHandler.postDelayed(
+            {
+                if (ijk !== p || !prepared) return@postDelayed
+                if (playbackStateInternal == Player.STATE_IDLE || playbackStateInternal == Player.STATE_ENDED) return@postDelayed
+                val actual = p.currentPosition.coerceAtLeast(0L)
+                if (kotlin.math.abs(actual - targetMs) > SEEK_START_MISMATCH_TOLERANCE_MS) {
+                    AppLog.w("IjkEngine", "seek not landed target=${targetMs}ms actual=${actual}ms, re-seek")
+                    runCatching { p.seekTo(targetMs) }
+                    markVisibleSeekPosition(targetMs, clearsOnFirstFrame = false)
+                }
+            },
+            SEEK_LAND_CHECK_DELAY_MS,
+        )
+    }
+
     private fun startPrepareIfPossible(reason: String) {
         val p = ijk ?: return
         if (prepared) return
@@ -837,6 +861,7 @@ internal class IjkPlayerEngine(
         private const val VISIBLE_SEEK_POSITION_TIMEOUT_MS: Long = 10_000L
         private const val PREMATURE_END_MARGIN_MS: Long = 5_000L
         private const val SEEK_START_MISMATCH_TOLERANCE_MS: Long = 3_000L
+        private const val SEEK_LAND_CHECK_DELAY_MS: Long = 1_500L
     }
 }
 
