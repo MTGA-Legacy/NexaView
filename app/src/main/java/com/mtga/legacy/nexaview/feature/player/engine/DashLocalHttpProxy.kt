@@ -216,7 +216,6 @@ internal class DashLocalHttpProxy(
                             streamRangeBody(
                                 key = key,
                                 upstreamUrls = upstreamUrls,
-                                firstUrl = upstreamUrl,
                                 firstBody = body.byteStream(),
                                 out = out,
                                 expectedLen = resolvedLen,
@@ -314,6 +313,12 @@ internal class DashLocalHttpProxy(
         return ContentRangeInfo(start, end)
     }
 
+    private fun rotateUpstream(key: String, size: Int) {
+        if (size <= 1) return
+        val preferred = preferredUpstreamIndex.getOrPut(key) { AtomicInteger(0) }
+        preferred.set((preferred.get() + 1) % size)
+    }
+
     private fun hostOf(url: String): String =
         runCatching { java.net.URI(url).host.orEmpty() }.getOrDefault("").ifBlank { "?" }
 
@@ -329,7 +334,6 @@ internal class DashLocalHttpProxy(
     private fun streamRangeBody(
         key: String,
         upstreamUrls: List<String>,
-        firstUrl: String,
         firstBody: InputStream,
         out: BufferedOutputStream,
         expectedLen: Long,
@@ -344,7 +348,18 @@ internal class DashLocalHttpProxy(
             while (sent < expectedLen) {
                 val stream = body
                 if (stream != null) {
-                    sent += copySome(stream, out, expectedLen - sent)
+                    sent +=
+                        try {
+                            copySome(stream, out, expectedLen - sent)
+                        } catch (e: java.net.SocketException) {
+                            // 客户端主动断开（dashdec 探测/切换），不算上游故障。
+                            throw e
+                        } catch (e: java.io.IOException) {
+                            // 上游读超时/断流：本次只拿到一部分，交给下面的续传逻辑接着要。
+                            AppLog.w("DashProxy", "upstream read failed key=$key sent=$sent/$expectedLen", e)
+                            rotateUpstream(key, upstreamUrls.size)
+                            0L
+                        }
                     runCatching { stream.close() }
                     body = null
                 }

@@ -546,7 +546,22 @@ internal class IjkPlayerEngine(
                         }
 
                         IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START -> {
-                            if (visibleSeekClearsOnFirstFrame) clearVisibleSeekPosition()
+                            if (visibleSeekClearsOnFirstFrame) {
+                                val target = visibleSeekPositionMs
+                                clearVisibleSeekPosition()
+                                // DASH 重载后依赖 seek-at-start；若首帧位置明显偏离目标（没生效/落到片头），
+                                // 这里再补一次 seek，避免“重载后从头播放”。
+                                if (prepared && target != null) {
+                                    val actual = p.currentPosition.coerceAtLeast(0L)
+                                    if (kotlin.math.abs(actual - target) > SEEK_START_MISMATCH_TOLERANCE_MS) {
+                                        AppLog.w(
+                                            "IjkEngine",
+                                            "seek-at-start missed target=${target}ms actual=${actual}ms, re-seek",
+                                        )
+                                        runCatching { p.seekTo(target) }
+                                    }
+                                }
+                            }
                             listeners.forEach { it.onRenderedFirstFrame() }
                         }
 
@@ -821,6 +836,7 @@ internal class IjkPlayerEngine(
         private const val MAX_BUFFERED_FORWARD_ESTIMATE_MS: Long = 5 * 60_000L
         private const val VISIBLE_SEEK_POSITION_TIMEOUT_MS: Long = 10_000L
         private const val PREMATURE_END_MARGIN_MS: Long = 5_000L
+        private const val SEEK_START_MISMATCH_TOLERANCE_MS: Long = 3_000L
     }
 }
 
