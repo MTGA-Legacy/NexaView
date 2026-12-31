@@ -38,7 +38,8 @@ import kotlin.concurrent.thread
 internal class DashLocalHttpProxy(
     private val okHttpClient: OkHttpClient,
 ) : Closeable {
-    private val upstreamByKey: ConcurrentHashMap<String, String> = ConcurrentHashMap()
+    private val upstreamsByKey: ConcurrentHashMap<String, List<String>> = ConcurrentHashMap()
+    private val preferredUpstreamIndex: ConcurrentHashMap<String, AtomicInteger> = ConcurrentHashMap()
     private val debugLogCount: AtomicInteger = AtomicInteger(0)
 
     @Volatile
@@ -53,17 +54,20 @@ internal class DashLocalHttpProxy(
     val port: Int
         get() = serverSocket?.localPort ?: 0
 
-    fun register(kind: String, upstreamUrl: String): String {
+    fun register(kind: String, upstreamUrls: List<String>): String {
         ensureStarted()
         val k = kind.trim().lowercase(Locale.US).ifBlank { "v" }
-        val url = upstreamUrl.trim()
-        val key = md5Hex("$k|$url")
-        upstreamByKey[key] = url
+        val urls = upstreamUrls.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        require(urls.isNotEmpty()) { "no upstream url for kind=$k" }
+        val key = md5Hex("$k|${urls.first()}")
+        upstreamsByKey[key] = urls
+        preferredUpstreamIndex[key] = AtomicInteger(0)
         return "http://127.0.0.1:${port}/${k}/${key}.m4s"
     }
 
     fun resetRegistrations() {
-        upstreamByKey.clear()
+        upstreamsByKey.clear()
+        preferredUpstreamIndex.clear()
     }
 
     private fun ensureStarted() {
@@ -131,8 +135,8 @@ internal class DashLocalHttpProxy(
                 return
             }
             val key = segs[1].substringBefore('.').trim()
-            val upstreamUrl = upstreamByKey[key]
-            if (upstreamUrl.isNullOrBlank()) {
+            val upstreamUrls = upstreamsByKey[key]
+            if (upstreamUrls.isNullOrEmpty()) {
                 respondPlain(s, code = 404, message = "Not Found", body = "missing key=$key")
                 return
             }
@@ -148,13 +152,15 @@ internal class DashLocalHttpProxy(
             debugIndex?.let {
                 AppLog.i("DashProxy", "req method=$method key=$key range=$range")
             }
-            runCatching { executeUpstream(upstreamUrl, range = range, method = method) }
+            val opened = runCatching { openUpstream(upstreamUrls, key, range = range, method = method) }
                 .onFailure { t ->
                     AppLog.w("DashProxy", "upstream request failed", t)
                     respondPlain(s, code = 502, message = "Bad Gateway", body = "upstream failed")
                 }
-                .onSuccess { upstreamRes ->
-                    upstreamRes.use { res ->
+                .getOrNull()
+            if (opened != null) {
+                val upstreamUrl = opened.first
+                opened.second.use { res ->
                         if (BuildConfig.DEBUG && range != null && res.statusCode() != 206) {
                             AppLog.w("DashProxy", "range request got http=${res.statusCode()} key=$key range=$range")
                         }
@@ -207,17 +213,15 @@ internal class DashLocalHttpProxy(
                         if (resolvedLen != null) {
                             writeHeader(out, "Content-Length", resolvedLen.toString())
                             finishHeaders(out)
-                            try {
-                                body.byteStream().use { copyToExactly(it, out, resolvedLen) }
-                                out.flush()
-                            } catch (e: java.net.SocketException) {
-                                // Client may abort early (e.g. dashdec probing). This is normal.
-                                if (BuildConfig.DEBUG) {
-                                    AppLog.d("DashProxy", "client closed connection key=$key range=$range")
-                                }
-                            } catch (e: java.io.IOException) {
-                                AppLog.w("DashProxy", "stream copy failed key=$key range=$range", e)
-                            }
+                            streamRangeBody(
+                                key = key,
+                                upstreamUrls = upstreamUrls,
+                                firstUrl = upstreamUrl,
+                                firstBody = body.byteStream(),
+                                out = out,
+                                expectedLen = resolvedLen,
+                                contentRangeInfo = parseContentRangeInfo(contentRange),
+                            )
                             return
                         }
 
@@ -266,6 +270,122 @@ internal class DashLocalHttpProxy(
         return okHttpClient.newCall(builder.build()).execute()
     }
 
+    /** Tries every registered CDN candidate for [key], starting from the last known-good one. */
+    private fun openUpstream(
+        upstreamUrls: List<String>,
+        key: String,
+        range: String?,
+        method: String,
+    ): Pair<String, Response> {
+        val preferred = preferredUpstreamIndex.getOrPut(key) { AtomicInteger(0) }
+        val start = preferred.get().coerceIn(0, upstreamUrls.lastIndex)
+        var lastError: Throwable? = null
+        for (attempt in upstreamUrls.indices) {
+            val index = (start + attempt) % upstreamUrls.size
+            val url = upstreamUrls[index]
+            val res =
+                runCatching { executeUpstream(url, range = range, method = method) }
+                    .onFailure { lastError = it }
+                    .getOrNull() ?: continue
+            if (res.statusCode() in 200..299) {
+                if (index != preferred.get()) {
+                    AppLog.w("DashProxy", "switch cdn key=$key idx=$index host=${hostOf(url)}")
+                    preferred.set(index)
+                }
+                return url to res
+            }
+            runCatching { res.close() }
+            lastError = java.io.IOException("HTTP ${res.statusCode()} from ${hostOf(url)}")
+            AppLog.w("DashProxy", "candidate failed key=$key http=${res.statusCode()} host=${hostOf(url)}")
+        }
+        throw lastError ?: java.io.IOException("no upstream candidate for key=$key")
+    }
+
+    private data class ContentRangeInfo(val start: Long, val end: Long)
+
+    private fun parseContentRangeInfo(contentRange: String?): ContentRangeInfo? {
+        val v = contentRange?.trim().orEmpty()
+        if (!v.startsWith("bytes", ignoreCase = true)) return null
+        val rest = v.substringAfter(' ', "").trim().substringBefore('/').trim()
+        if (rest.isBlank() || rest == "*") return null
+        val start = rest.substringBefore('-').trim().toLongOrNull() ?: return null
+        val end = rest.substringAfter('-', "").trim().toLongOrNull() ?: return null
+        if (start < 0L || end < start) return null
+        return ContentRangeInfo(start, end)
+    }
+
+    private fun hostOf(url: String): String =
+        runCatching { java.net.URI(url).host.orEmpty() }.getOrDefault("").ifBlank { "?" }
+
+    /**
+     * Streams one DASH range response to the client.
+     *
+     * A CDN read timeout or EOF in the middle of the body used to be logged and silently dropped,
+     * which made ffmpeg/dashdec see a truncated range as a clean EOF and report STATE_ENDED.
+     * The remaining bytes are now re-requested with a new Range header that resumes exactly where
+     * the previous attempt stopped (rotating to the next CDN candidate), so the client either
+     * receives the full Content-Length or a logged hard failure.
+     */
+    private fun streamRangeBody(
+        key: String,
+        upstreamUrls: List<String>,
+        firstUrl: String,
+        firstBody: InputStream,
+        out: BufferedOutputStream,
+        expectedLen: Long,
+        contentRangeInfo: ContentRangeInfo?,
+    ) {
+        val rangeStart = contentRangeInfo?.start
+        val rangeEnd = contentRangeInfo?.end
+        var sent = 0L
+        var body: InputStream? = firstBody
+        var attempt = 0
+        try {
+            while (sent < expectedLen) {
+                val stream = body
+                if (stream != null) {
+                    sent += copySome(stream, out, expectedLen - sent)
+                    runCatching { stream.close() }
+                    body = null
+                }
+                if (sent >= expectedLen) break
+                if (rangeStart == null || attempt >= MAX_RESUME_ATTEMPTS) {
+                    AppLog.w(
+                        "DashProxy",
+                        "stream incomplete key=$key sent=$sent expected=$expectedLen attempts=$attempt rangeStart=$rangeStart",
+                    )
+                    break
+                }
+                attempt++
+                val resumeFrom = rangeStart + sent
+                val resumeRange = if (rangeEnd != null) "bytes=$resumeFrom-$rangeEnd" else "bytes=$resumeFrom-"
+                val next =
+                    runCatching { openUpstream(upstreamUrls, key, range = resumeRange, method = "GET") }
+                        .onFailure { t -> AppLog.w("DashProxy", "resume failed key=$key range=$resumeRange", t) }
+                        .getOrNull() ?: break
+                val res = next.second
+                val info = parseContentRangeInfo(res.header("Content-Range"))
+                val nextBody = res.bodyOrNull()?.byteStream()
+                if (res.statusCode() != 206 || info == null || info.start != resumeFrom || nextBody == null) {
+                    runCatching { res.close() }
+                    AppLog.w(
+                        "DashProxy",
+                        "resume rejected key=$key range=$resumeRange http=${res.statusCode()} cr=${res.header("Content-Range")}",
+                    )
+                    break
+                }
+                AppLog.i("DashProxy", "resume ok key=$key from=$resumeFrom host=${hostOf(next.first)} attempt=$attempt")
+                body = nextBody
+            }
+            out.flush()
+        } catch (e: java.net.SocketException) {
+            // Client went away (dashdec probing/seek). Normal; stop quietly.
+            if (BuildConfig.DEBUG) AppLog.d("DashProxy", "client closed key=$key sent=$sent/$expectedLen")
+        } catch (e: java.io.IOException) {
+            AppLog.w("DashProxy", "client write failed key=$key sent=$sent/$expectedLen", e)
+        }
+    }
+
     private fun respondPlain(socket: Socket, code: Int, message: String, body: String) {
         val bytes = body.toByteArray(StandardCharsets.UTF_8)
         val out = BufferedOutputStream(socket.getOutputStream())
@@ -309,7 +429,8 @@ internal class DashLocalHttpProxy(
     }
 
     fun stop() {
-        upstreamByKey.clear()
+        upstreamsByKey.clear()
+        preferredUpstreamIndex.clear()
         val socket = serverSocket ?: return
         serverSocket = null
         runCatching { socket.close() }
@@ -350,8 +471,10 @@ internal class DashLocalHttpProxy(
         return (end - start + 1L).takeIf { it >= 0L }
     }
 
-    private fun copyToExactly(input: InputStream, out: BufferedOutputStream, bytes: Long) {
-        var remaining = bytes.coerceAtLeast(0L)
+    /** Copies up to [maxBytes] from [input] to [out] and returns how many bytes were copied. */
+    private fun copySome(input: InputStream, out: BufferedOutputStream, maxBytes: Long): Long {
+        var remaining = maxBytes.coerceAtLeast(0L)
+        var copied = 0L
         val buf = ByteArray(DEFAULT_BUF_SIZE)
         while (remaining > 0L) {
             val toRead = minOf(remaining, buf.size.toLong()).toInt()
@@ -359,10 +482,13 @@ internal class DashLocalHttpProxy(
             if (n <= 0) break
             out.write(buf, 0, n)
             remaining -= n.toLong()
+            copied += n.toLong()
         }
+        return copied
     }
 
     private companion object {
         private const val DEFAULT_BUF_SIZE: Int = 32 * 1024
+        private const val MAX_RESUME_ATTEMPTS: Int = 6
     }
 }

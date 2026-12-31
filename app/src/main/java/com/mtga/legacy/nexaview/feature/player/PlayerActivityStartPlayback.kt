@@ -302,6 +302,7 @@ internal fun PlayerActivity.resetPlaybackStateForNewMedia(
 
     playbackConstraints = PlaybackConstraints()
     decodeFallbackAttemptCount = 0
+    ijkIncompleteReloadCount = 0
     lastPickedDash = null
     seamlessQualitySwitchDisabledForPlayback = false
     pendingResolutionSuccessHintQn = null

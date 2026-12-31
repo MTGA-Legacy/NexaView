@@ -93,6 +93,7 @@ import com.mtga.legacy.nexaview.feature.player.engine.ExoPlayerEngine
 import com.mtga.legacy.nexaview.feature.player.engine.IjkPlayerEngine
 import com.mtga.legacy.nexaview.feature.player.engine.IjkPlayerPlugin
 import com.mtga.legacy.nexaview.feature.player.engine.IjkPlayerPluginUi
+import com.mtga.legacy.nexaview.feature.player.engine.IjkStreamIncompleteException
 import com.mtga.legacy.nexaview.feature.player.engine.PlayerEngineKind
 import com.mtga.legacy.nexaview.feature.player.engine.createHttpDataSourceFactory
 import com.mtga.legacy.nexaview.feature.player.engine.PlaybackSource
@@ -338,6 +339,7 @@ class PlayerActivity : BaseActivity() {
     private var lastDanmakuPrefetchAtMs: Long = 0L
     internal var playbackConstraints: PlaybackConstraints = PlaybackConstraints()
     internal var decodeFallbackAttemptCount: Int = 0
+    internal var ijkIncompleteReloadCount: Int = 0
     internal var lastPickedDash: Playable.Dash? = null
     internal var autoResumeToken: Int = 0
     internal var autoResumeCancelledByUser: Boolean = false
@@ -984,6 +986,22 @@ class PlayerActivity : BaseActivity() {
                     )
                     if (shouldSuppressPlayerError(error)) return
                     AppLog.e("Player", "onPlayerError", error)
+                    if (error is IjkStreamIncompleteException) {
+                        // DASH 流被上游掐断（本地代理转发失败）。按“同位置续播”处理，不能当成播完去连播下一集。
+                        if (ijkIncompleteReloadCount < HIGH_SPEC_FALLBACK_MAX_ATTEMPTS) {
+                            ijkIncompleteReloadCount++
+                            trace?.log("player:incomplete", "pos=${error.positionMs}ms attempt=$ijkIncompleteReloadCount")
+                            reloadStream(
+                                keepPosition = true,
+                                resetConstraints = false,
+                                reason = "ijk_stream_incomplete",
+                            )
+                        } else {
+                            AppLog.w("Player", "ijk stream incomplete; reload attempts exhausted")
+                            AppToast.showLong(this@PlayerActivity, "播放中断，请重新选择清晰度")
+                        }
+                        return
+                    }
                     val playbackException = error as? PlaybackException
                     if (playbackException != null) {
                         if (engine.isSeamlessQualitySource && !seamlessQualitySwitchDisabledForPlayback) {

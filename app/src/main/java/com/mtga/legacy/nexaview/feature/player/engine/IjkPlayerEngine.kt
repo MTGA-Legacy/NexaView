@@ -236,8 +236,18 @@ internal class IjkPlayerEngine(
                             val proxy =
                                 dashProxy ?: DashLocalHttpProxy(okHttpClient = BiliClient.cdnOkHttp).also { dashProxy = it }
                             proxy.resetRegistrations()
-                            val videoBaseUrl = proxy.register(kind = "v", upstreamUrl = playable.videoUrl)
-                            val audioBaseUrl = proxy.register(kind = "a", upstreamUrl = playable.audioUrl)
+                            // Register every CDN candidate so the proxy can rotate away from a stalled host
+                            // and resume a truncated range instead of letting dashdec see a clean EOF.
+                            val videoBaseUrl =
+                                proxy.register(
+                                    kind = "v",
+                                    upstreamUrls = playable.videoUrlCandidates.ifEmpty { listOf(playable.videoUrl) },
+                                )
+                            val audioBaseUrl =
+                                proxy.register(
+                                    kind = "a",
+                                    upstreamUrls = playable.audioUrlCandidates.ifEmpty { listOf(playable.audioUrl) },
+                                )
                             val mpdFile =
                                 writeDashMpd(
                                     playable,
@@ -491,6 +501,20 @@ internal class IjkPlayerEngine(
                     buffering = false
                     preparing = false
                     clearVisibleSeekPosition()
+                    val endPositionMs = p.currentPosition.coerceAtLeast(0L)
+                    val totalMs = duration
+                    if (totalMs > 0L && endPositionMs < totalMs - PREMATURE_END_MARGIN_MS) {
+                        // DASH over the local proxy can end early when a CDN stalls: ffmpeg reports a
+                        // truncated range as EOF. Never surface that as a real completion (it would
+                        // trigger auto-next); report it so the activity can resume the same position.
+                        AppLog.w(
+                            "IjkEngine",
+                            "premature completion pos=${endPositionMs}ms duration=${totalMs}ms",
+                        )
+                        updateState(Player.STATE_IDLE)
+                        listeners.forEach { it.onPlayerError(IjkStreamIncompleteException(endPositionMs, totalMs)) }
+                        return@OnCompletionListener
+                    }
                     updateState(Player.STATE_ENDED)
                     notifyIsPlayingIfChanged()
                 },
@@ -796,8 +820,14 @@ internal class IjkPlayerEngine(
     private companion object {
         private const val MAX_BUFFERED_FORWARD_ESTIMATE_MS: Long = 5 * 60_000L
         private const val VISIBLE_SEEK_POSITION_TIMEOUT_MS: Long = 10_000L
+        private const val PREMATURE_END_MARGIN_MS: Long = 5_000L
     }
 }
+
+internal class IjkStreamIncompleteException(
+    val positionMs: Long,
+    val durationMs: Long,
+) : RuntimeException("Ijk stream ended early pos=${positionMs}ms duration=${durationMs}ms")
 
 internal data class IjkHttpHeaders(
     val mediaRequestProfile: VideoMediaRequestProfile,
