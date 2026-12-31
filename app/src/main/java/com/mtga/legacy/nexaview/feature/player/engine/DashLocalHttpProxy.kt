@@ -77,7 +77,9 @@ internal class DashLocalHttpProxy(
             val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
             serverSocket = socket
             executor =
-                Executors.newFixedThreadPool(4) { r ->
+                // 每个在播的 range 流会长期占用一个 worker（视频/音频各一个，seek 还会重开），
+                // 固定 4 线程时容易把后续请求堵在队列里，表现为播放卡顿。
+                Executors.newCachedThreadPool { r ->
                     Thread(r, "nexaview-ijk-dash-proxy-worker").apply { isDaemon = true }
                 }
             acceptThread =
@@ -159,99 +161,88 @@ internal class DashLocalHttpProxy(
                 }
                 .getOrNull()
             if (opened != null) {
-                val upstreamUrl = opened.first
                 opened.second.use { res ->
-                        if (BuildConfig.DEBUG && range != null && res.statusCode() != 206) {
-                            AppLog.w("DashProxy", "range request got http=${res.statusCode()} key=$key range=$range")
+                    val status = res.statusCode()
+                    val out = BufferedOutputStream(s.getOutputStream())
+                    val contentType = res.header("Content-Type")?.trim()?.takeIf { it.isNotBlank() }
+                    val contentRange = res.header("Content-Range")?.trim()?.takeIf { it.isNotBlank() }
+                    val upstreamContentLength = res.header("Content-Length")?.trim()?.toLongOrNull()?.takeIf { it >= 0L }
+                    val body = res.bodyOrNull()
+                    val bodyLen = body?.contentLength() ?: -1L
+                    val crInfo = parseContentRangeInfo(contentRange)
+                    // 上游实际提供的字节范围：206 看 Content-Range；200 表示忽略 Range，从 0 开始给整片。
+                    val upstreamStart = crInfo?.start ?: if (status == 200) 0L else null
+                    val total =
+                        crInfo?.total ?: if (status == 200) (upstreamContentLength ?: bodyLen.takeIf { it >= 0L }) else null
+                    val upstreamEnd = crInfo?.end ?: total?.minus(1L)
+                    val clientRange = parseRequestRange(range)
+                    val wantedStart = clientRange?.start ?: 0L
+                    val skip = upstreamStart?.let { wantedStart - it }
+                    debugIndex?.let {
+                        AppLog.i(
+                            "DashProxy",
+                            "res http=$status key=$key range=$range len=${upstreamContentLength ?: -1L} cr=$contentRange",
+                        )
+                    }
+                    if (skip == null || skip < 0L) {
+                        AppLog.w("DashProxy", "unusable upstream range key=$key asked=$range http=$status cr=$contentRange")
+                        respondPlain(s, code = 502, message = "Bad Gateway", body = "bad upstream range")
+                        return
+                    }
+                    if (clientRange != null && status == 200) {
+                        // CDN 忽略 Range 回了整片。原样转发会让 ffmpeg 在错误偏移上读数据（seek 错位），
+                        // 这里自己跳过前面的字节并回 206。
+                        AppLog.w("DashProxy", "upstream ignored range key=$key asked=$range http=200")
+                    }
+                    val lastByte =
+                        when {
+                            clientRange?.end != null -> minOf(clientRange.end, upstreamEnd ?: clientRange.end)
+                            upstreamEnd != null -> upstreamEnd
+                            else -> null
                         }
-                        val out = BufferedOutputStream(s.getOutputStream())
-                        writeStatusLine(out, res)
-                        writeHeader(out, "Connection", "close")
-
-                        val contentType = res.header("Content-Type")?.trim()?.takeIf { it.isNotBlank() }
-                        val acceptRanges = res.header("Accept-Ranges")?.trim()?.takeIf { it.isNotBlank() }
-                        val contentRange = res.header("Content-Range")?.trim()?.takeIf { it.isNotBlank() }
-                        val upstreamTransferEncoding = res.header("Transfer-Encoding")?.trim()?.takeIf { it.isNotBlank() }
-                        val upstreamContentLength =
-                            res.header("Content-Length")?.trim()?.toLongOrNull()?.takeIf { it >= 0L }
-
-                        contentType?.let { writeHeader(out, "Content-Type", it) }
-                        acceptRanges?.let { writeHeader(out, "Accept-Ranges", it) }
-                        contentRange?.let { writeHeader(out, "Content-Range", it) }
-
-                        val body = res.bodyOrNull()
-                        val bodyLen = body?.contentLength() ?: -1L
-                        val resolvedLen =
-                            upstreamContentLength
-                                ?: contentRange?.let { parseContentRangeLength(it) }
-                                ?: bodyLen.takeIf { it >= 0L }
-
-                        debugIndex?.let {
-                            val crShort = contentRange?.take(96)?.replace("\r", "")?.replace("\n", "") ?: "null"
-                            val teShort = upstreamTransferEncoding ?: "null"
-                            AppLog.i(
-                                "DashProxy",
-                                "res http=${res.statusCode()} key=$key range=$range len=${resolvedLen ?: -1L} te=$teShort cr=$crShort",
-                            )
-                        }
-                        if (method == "HEAD") {
-                            if (resolvedLen != null) writeHeader(out, "Content-Length", resolvedLen.toString())
-                            finishHeaders(out)
-                            out.flush()
-                            return
-                        }
-
-                        if (body == null) {
-                            finishHeaders(out)
-                            out.flush()
-                            return
-                        }
-
-                        // For DASH seeking, the client expects a bounded 206 response. If upstream is chunked,
-                        // OkHttp reports contentLength=-1; in that case we must derive Content-Length from
-                        // Content-Range (end-start+1) and avoid Transfer-Encoding: chunked.
-                        if (resolvedLen != null) {
-                            writeHeader(out, "Content-Length", resolvedLen.toString())
-                            finishHeaders(out)
-                            streamRangeBody(
-                                key = key,
-                                upstreamUrls = upstreamUrls,
-                                firstBody = body.byteStream(),
-                                out = out,
-                                expectedLen = resolvedLen,
-                                contentRangeInfo = parseContentRangeInfo(contentRange),
-                            )
-                            return
-                        }
-
-                        if (range != null || res.statusCode() == 206) {
-                            // Range response without a reliable length is not seekable for some ijk/ffmpeg paths.
-                            AppLog.w(
-                                "DashProxy",
-                                "range response missing Content-Length/Content-Range; http=${res.statusCode()} key=$key range=$range",
-                            )
-                            finishHeaders(out)
-                            out.flush()
-                            return
-                        }
-
-                        // Fallback for non-range responses.
-                        val upstreamLenHeaderRaw = res.header("Content-Length")?.trim().orEmpty()
-                        if (upstreamLenHeaderRaw.isNotBlank()) {
-                            writeHeader(out, "Content-Length", upstreamLenHeaderRaw)
-                            finishHeaders(out)
-                            body.byteStream().use { it.copyTo(out) }
-                            out.flush()
-                            return
-                        }
-
-                        // Last resort: chunked (should not happen for DASH range requests).
+                    val expectedLen =
+                        lastByte?.let { it - wantedStart + 1L }
+                            ?: upstreamContentLength?.minus(skip)
+                    val outStatus = if (clientRange != null) 206 else status
+                    writeStatusLine(out, outStatus, if (outStatus == 206) "Partial Content" else res.statusMessage())
+                    writeHeader(out, "Connection", "close")
+                    contentType?.let { writeHeader(out, "Content-Type", it) }
+                    writeHeader(out, "Accept-Ranges", "bytes")
+                    if (clientRange != null && lastByte != null) {
+                        writeHeader(out, "Content-Range", "bytes $wantedStart-$lastByte/${total ?: "*"}")
+                    }
+                    if (expectedLen != null) {
+                        writeHeader(out, "Content-Length", expectedLen.toString())
+                    } else {
                         writeHeader(out, "Transfer-Encoding", "chunked")
-                        finishHeaders(out)
-                        body.byteStream().use { streamChunked(it, out) }
+                    }
+                    finishHeaders(out)
+                    if (method == "HEAD" || body == null) {
+                        out.flush()
+                        return
+                    }
+                    val stream = body.byteStream()
+                    if (skip > 0L && !skipFully(stream, skip)) {
+                        AppLog.w("DashProxy", "skip failed key=$key skip=$skip")
+                        return
+                    }
+                    if (expectedLen != null) {
+                        streamRangeBody(
+                            key = key,
+                            upstreamUrls = upstreamUrls,
+                            firstBody = stream,
+                            out = out,
+                            expectedLen = expectedLen,
+                            rangeStart = wantedStart,
+                            rangeEnd = lastByte,
+                        )
+                    } else {
+                        streamChunked(stream, out)
                         out.flush()
                     }
+                    return
                 }
+            }
         }
     }
 
@@ -300,17 +291,19 @@ internal class DashLocalHttpProxy(
         throw lastError ?: java.io.IOException("no upstream candidate for key=$key")
     }
 
-    private data class ContentRangeInfo(val start: Long, val end: Long)
+    internal data class ContentRangeInfo(val start: Long, val end: Long, val total: Long?)
 
-    private fun parseContentRangeInfo(contentRange: String?): ContentRangeInfo? {
+    internal fun parseContentRangeInfo(contentRange: String?): ContentRangeInfo? {
         val v = contentRange?.trim().orEmpty()
         if (!v.startsWith("bytes", ignoreCase = true)) return null
-        val rest = v.substringAfter(' ', "").trim().substringBefore('/').trim()
+        val afterBytes = v.substringAfter(' ', "").trim()
+        val rest = afterBytes.substringBefore('/').trim()
         if (rest.isBlank() || rest == "*") return null
         val start = rest.substringBefore('-').trim().toLongOrNull() ?: return null
         val end = rest.substringAfter('-', "").trim().toLongOrNull() ?: return null
         if (start < 0L || end < start) return null
-        return ContentRangeInfo(start, end)
+        val total = afterBytes.substringAfter('/', "").trim().toLongOrNull()
+        return ContentRangeInfo(start, end, total)
     }
 
     private fun rotateUpstream(key: String, size: Int) {
@@ -337,10 +330,9 @@ internal class DashLocalHttpProxy(
         firstBody: InputStream,
         out: BufferedOutputStream,
         expectedLen: Long,
-        contentRangeInfo: ContentRangeInfo?,
+        rangeStart: Long,
+        rangeEnd: Long?,
     ) {
-        val rangeStart = contentRangeInfo?.start
-        val rangeEnd = contentRangeInfo?.end
         var sent = 0L
         var body: InputStream? = firstBody
         var attempt = 0
@@ -361,10 +353,9 @@ internal class DashLocalHttpProxy(
                             0L
                         }
                     runCatching { stream.close() }
-                    body = null
                 }
                 if (sent >= expectedLen) break
-                if (rangeStart == null || attempt >= MAX_RESUME_ATTEMPTS) {
+                if (attempt >= MAX_RESUME_ATTEMPTS) {
                     AppLog.w(
                         "DashProxy",
                         "stream incomplete key=$key sent=$sent expected=$expectedLen attempts=$attempt rangeStart=$rangeStart",
@@ -381,12 +372,19 @@ internal class DashLocalHttpProxy(
                 val res = next.second
                 val info = parseContentRangeInfo(res.header("Content-Range"))
                 val nextBody = res.bodyOrNull()?.byteStream()
-                if (res.statusCode() != 206 || info == null || info.start != resumeFrom || nextBody == null) {
+                // 206 用 Content-Range 对齐；200 表示 CDN 忽略 Range（从 0 给整片），跳过前缀即可。
+                val actualStart = info?.start ?: if (res.statusCode() == 200) 0L else null
+                if (nextBody == null || actualStart == null || actualStart > resumeFrom) {
                     runCatching { res.close() }
                     AppLog.w(
                         "DashProxy",
                         "resume rejected key=$key range=$resumeRange http=${res.statusCode()} cr=${res.header("Content-Range")}",
                     )
+                    break
+                }
+                if (actualStart < resumeFrom && !skipFully(nextBody, resumeFrom - actualStart)) {
+                    runCatching { res.close() }
+                    AppLog.w("DashProxy", "resume skip failed key=$key range=$resumeRange")
                     break
                 }
                 AppLog.i("DashProxy", "resume ok key=$key from=$resumeFrom host=${hostOf(next.first)} attempt=$attempt")
@@ -413,9 +411,34 @@ internal class DashLocalHttpProxy(
         out.flush()
     }
 
-    private fun writeStatusLine(out: BufferedOutputStream, res: Response) {
-        val msg = res.statusMessage().takeIf { it.isNotBlank() } ?: "OK"
-        out.write("HTTP/1.1 ${res.statusCode()} $msg\r\n".toByteArray(StandardCharsets.ISO_8859_1))
+    private fun writeStatusLine(out: BufferedOutputStream, code: Int, message: String) {
+        val msg = message.takeIf { it.isNotBlank() } ?: "OK"
+        out.write("HTTP/1.1 $code $msg\r\n".toByteArray(StandardCharsets.ISO_8859_1))
+    }
+
+    /** 解析客户端请求的 `Range: bytes=start-end`（end 可为空，表示到文件尾）。 */
+    internal data class RequestRange(val start: Long, val end: Long?)
+
+    internal fun parseRequestRange(range: String?): RequestRange? {
+        val v = range?.trim().orEmpty()
+        if (!v.startsWith("bytes=", ignoreCase = true)) return null
+        val spec = v.substringAfter('=').substringBefore(',').trim()
+        val start = spec.substringBefore('-').trim().toLongOrNull() ?: return null
+        val end = spec.substringAfter('-', "").trim().toLongOrNull()
+        if (start < 0L || (end != null && end < start)) return null
+        return RequestRange(start, end)
+    }
+
+    /** 丢弃流开头的 [bytes] 字节（CDN 忽略 Range 时把偏移对齐到请求位置）。 */
+    private fun skipFully(input: InputStream, bytes: Long): Boolean {
+        var remaining = bytes
+        val buf = ByteArray(DEFAULT_BUF_SIZE)
+        while (remaining > 0L) {
+            val n = input.read(buf, 0, minOf(remaining, buf.size.toLong()).toInt())
+            if (n <= 0) return false
+            remaining -= n.toLong()
+        }
+        return true
     }
 
     private fun writeHeader(out: BufferedOutputStream, name: String, value: String) {
